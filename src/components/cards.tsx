@@ -13,7 +13,9 @@ export const PortraitCard = memo(function PortraitCard({ m }: { m: Member }) {
         <Avatar member={m} />
       </div>
       <div className="flex flex-1 flex-col justify-center px-1 leading-none">
-        <span className="truncate font-serif text-[19px] italic text-ink">{m.nickname ?? firstName(m.name)}</span>
+        <span className="truncate font-serif text-[19px] italic text-ink">
+          <span className="name-line">{m.nickname ?? firstName(m.name)}</span>
+        </span>
         <span className="mt-1 truncate text-[11px] text-ink-faint">{m.name}</span>
       </div>
     </div>

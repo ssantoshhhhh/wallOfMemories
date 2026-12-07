@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useState, type RefObject } from 'react'
 import { motion } from 'motion/react'
 import { Baby, RotateCcw } from 'lucide-react'
 import type { Member } from '../data/types'
@@ -7,6 +7,7 @@ import { firstName } from '../lib/util'
 import { Avatar } from './Avatar'
 import { mascot } from '../lib/mascot'
 import { confettiFrom } from '../lib/confetti'
+import { flight, useFlight } from '../lib/transition'
 
 /** Frame is drawn in a 100 × 114 coordinate space (same ratio as every portrait). */
 const FW = 100
@@ -18,15 +19,22 @@ const FACE_Y = 66 // where the face centre should sit (lower → room for the ca
  * Profile photo that flips over, on tap, to the person's childhood photo,
  * now wearing a graduation cap.
  */
-export function FlipPortrait({ member }: { member: Member }) {
+export function FlipPortrait({ member, photoRef }: { member: Member; photoRef?: RefObject<HTMLDivElement> }) {
   const [flipped, setFlipped] = useState(false)
   const kid = member.childhood
   const name = member.nickname ?? firstName(member.name)
+  // while the photo is flying in/out from a card, the real one waits invisibly underneath
+  const f = useFlight()
+  const inFlight = f.id === member.id && (f.phase === 'opening' || f.phase === 'closing')
+  useLayoutEffect(() => {
+    if (photoRef?.current) flight.target(member.id, photoRef.current)
+  }, [member.id, photoRef])
+  const hide = { visibility: inFlight ? ('hidden' as const) : undefined }
 
   if (!kid) {
     return (
       <div className="frame p-1.5">
-        <div className="photo aspect-[100/114]">
+        <div ref={photoRef} className="photo aspect-[100/114]" style={hide}>
           <Avatar member={member} full />
         </div>
       </div>
@@ -50,6 +58,7 @@ export function FlipPortrait({ member }: { member: Member }) {
         className="relative block w-full [perspective:1200px]"
         aria-label={flipped ? `Show ${name} now` : `Show ${name} as a kid`}
         aria-pressed={flipped}
+        data-cursor={flipped ? 'Back' : 'Flip'}
       >
         <motion.div
           className="relative w-full [transform-style:preserve-3d]"
@@ -58,7 +67,7 @@ export function FlipPortrait({ member }: { member: Member }) {
         >
           {/* front: now */}
           <div className="frame p-1.5 [backface-visibility:hidden]">
-            <div className="photo aspect-[100/114]">
+            <div ref={photoRef} className="photo aspect-[100/114]" style={hide}>
               <Avatar member={member} full />
             </div>
           </div>

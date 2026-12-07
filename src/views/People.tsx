@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { members } from '../data/members'
 import { actions } from '../lib/store'
+import { flight } from '../lib/transition'
 import { Avatar } from '../components/Avatar'
 import { firstName } from '../lib/util'
 
@@ -15,6 +16,8 @@ function tilt(e: React.PointerEvent<HTMLElement>) {
   el.classList.add('is-tilting')
   el.style.setProperty('--ry', `${(x * 14).toFixed(2)}deg`)
   el.style.setProperty('--rx', `${(-y * 14).toFixed(2)}deg`)
+  el.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`)
+  el.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`)
 }
 function untilt(e: React.PointerEvent<HTMLElement>) {
   const el = e.currentTarget
@@ -46,14 +49,26 @@ export function People() {
 
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {list.map((m, i) => (
-            <button key={m.id} onClick={() => actions.open({ kind: 'person', id: m.id })} className="rise lift text-left" style={{ animationDelay: `${Math.min(i, 18) * 25}ms` }}>
+            <button
+              key={m.id}
+              data-card
+              data-cursor="View"
+              onClick={(e) => {
+                flight.begin(m.id, e.currentTarget)
+                actions.open({ kind: 'person', id: m.id })
+              }}
+              className="rise lift text-left"
+              style={{ animationDelay: `${Math.min(i, 18) * 25}ms` }}
+            >
               <div className="frame tilt p-1.5" onPointerMove={tilt} onPointerLeave={untilt}>
                 <div className="photo aspect-[100/114]">
                   <Avatar member={m} />
                 </div>
               </div>
               <div className="mt-3 px-0.5">
-                <div className="font-serif text-[20px] italic leading-none">{m.nickname ?? firstName(m.name)}</div>
+                <div className="font-serif text-[20px] italic leading-none">
+                  <span className="name-line">{m.nickname ?? firstName(m.name)}</span>
+                </div>
                 <div className="mt-1 truncate text-[12px] text-ink-soft">{m.name}</div>
                 {m.regd && <div className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint">{m.regd}</div>}
               </div>

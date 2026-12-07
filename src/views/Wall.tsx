@@ -7,6 +7,7 @@ import { buildTile, type Placed } from '../lib/layout'
 import { PortraitCard } from '../components/cards'
 import { hashString, mulberry32 } from '../lib/random'
 import { mascot } from '../lib/mascot'
+import { flight } from '../lib/transition'
 
 type Cam = { x: number; y: number; z: number }
 const MIN_Z = 0.35
@@ -252,6 +253,42 @@ export function Wall() {
     return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top }
   }
 
+  /* ───── hover: 3D tilt + glare that follow the mouse (one style write per frame) ───── */
+  const hoverEl = useRef<HTMLElement | null>(null)
+  const hoverPt = useRef({ x: 0, y: 0 })
+  const hoverRaf = useRef(0)
+  const clearHover = () => {
+    const el = hoverEl.current
+    if (el) {
+      el.classList.remove('is-tilting')
+      for (const k of ['--tx', '--ty', '--mx', '--my']) el.style.removeProperty(k)
+    }
+    hoverEl.current = null
+  }
+  const trackHover = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    hoverPt.current = { x: e.clientX, y: e.clientY }
+    const el = (e.target as Element).closest<HTMLElement>('.wall-item[data-open]')
+    if (el !== hoverEl.current) {
+      clearHover()
+      hoverEl.current = el
+      if (el) setTimeout(() => hoverEl.current === el && el.classList.add('is-tilting'), 380)
+    }
+    if (!el || hoverRaf.current) return
+    hoverRaf.current = requestAnimationFrame(() => {
+      hoverRaf.current = 0
+      const h = hoverEl.current
+      if (!h) return
+      const r = h.getBoundingClientRect()
+      const x = (hoverPt.current.x - r.left) / r.width
+      const y = (hoverPt.current.y - r.top) / r.height
+      h.style.setProperty('--tx', `${((x - 0.5) * 14).toFixed(2)}deg`)
+      h.style.setProperty('--ty', `${(-(y - 0.5) * 14).toFixed(2)}deg`)
+      h.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`)
+      h.style.setProperty('--my', `${(y * 100).toFixed(1)}%`)
+    })
+  }
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
     stop()
@@ -268,7 +305,11 @@ export function Wall() {
 
   const onPointerMove = (e: React.PointerEvent) => {
     const prev = ptrs.current.get(e.pointerId)
-    if (!prev) return
+    if (!prev) {
+      trackHover(e)
+      return
+    }
+    if (hoverEl.current && drag.current.moved > 8) clearHover()
     const dx = e.clientX - prev.x
     const dy = e.clientY - prev.y
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -313,7 +354,7 @@ export function Wall() {
     if (d.moved < 8 && !d.multi) {
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-open]')
       if (el) {
-        openTarget(el.dataset.open!)
+        openTarget(el.dataset.open!, el)
         return
       }
       // double-tap on empty space → zoom in / back out
@@ -357,9 +398,13 @@ export function Wall() {
     anim.current = requestAnimationFrame(glide)
   }
 
-  const openTarget = (target: string) => {
+  const openTarget = (target: string, el?: Element) => {
     const [kind, id] = target.split(':')
-    if (kind === 'person') actions.open({ kind: 'person', id })
+    if (kind === 'person') {
+      clearHover()
+      flight.begin(id, el ?? null)
+      actions.open({ kind: 'person', id })
+    }
     else if (kind === 'action' && id === 'people') actions.setView('people')
     else if (kind === 'action' && id === 'replay') actions.open({ kind: 'replay' })
   }
@@ -441,6 +486,7 @@ export function Wall() {
         <div
           key={key}
           data-open={p.item.kind === 'hero' ? undefined : `${p.item.kind}:${p.item.id}`}
+          data-cursor={p.item.kind === 'hero' ? undefined : 'View'}
           className={`wall-item absolute ${highlight === p.item.id ? 'is-highlight' : ''} ${p.item.kind === 'hero' ? 'is-hero' : ''}`}
           style={{
             transform: `translate3d(${px}px, ${py}px, 0)`,
@@ -468,6 +514,7 @@ export function Wall() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onPointerLeave={clearHover}
       role="application"
       aria-label="Memory wall. Drag to explore, arrow keys to move, plus and minus to zoom."
     >

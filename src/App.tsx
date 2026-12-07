@@ -11,6 +11,8 @@ import { MusicPlayer } from './components/MusicPlayer'
 import { Intro } from './components/Intro'
 import { Toast } from './components/Toast'
 import { Mascot } from './components/Mascot'
+import { Cursor } from './components/Cursor'
+import { FlightGhost } from './components/FlightGhost'
 import { easeOut } from './lib/motion'
 
 function readHash() {
@@ -95,7 +97,9 @@ export default function App() {
         {modal?.kind === 'replay' && <Replay key="replay" />}
       </AnimatePresence>
 
+      <FlightGhost />
       <AnimatePresence>{intro && <Intro onDone={finishIntro} />}</AnimatePresence>
+      <Cursor />
     </>
   )
 }

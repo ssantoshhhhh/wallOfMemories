@@ -26,6 +26,7 @@ export function Avatar({ member, className = '', full = false }: { member: Membe
         loading="lazy"
         decoding="async"
         onError={() => setFailed(true)}
+        style={full && member.thumb ? { backgroundImage: `url(${member.thumb})`, backgroundSize: 'cover', backgroundPosition: '50% 28%' } : undefined}
       />
     )
   }

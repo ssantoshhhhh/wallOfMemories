@@ -13,12 +13,15 @@ export function Sheet({
   onClose,
   className = '',
   dark = false,
+  morph = false,
   label,
 }: {
   children: ReactNode
   onClose: () => void
   className?: string
   dark?: boolean
+  /** opened from a card: the photo flies in on its own, so the panel only fades */
+  morph?: boolean
   label: string
 }) {
   const mobile = useIsMobile()
@@ -42,10 +45,10 @@ export function Sheet({
       />
       <motion.div
         className={`relative z-10 w-full will-change-transform ${className}`}
-        initial={mobile ? { y: '100%' } : { opacity: 0, y: 16, scale: 0.98 }}
-        animate={mobile ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }}
-        exit={mobile ? { y: '100%' } : { opacity: 0, y: 10, scale: 0.98 }}
-        transition={mobile ? spring : { duration: 0.32, ease: easeOut }}
+        initial={morph ? { opacity: 0 } : mobile ? { y: '100%' } : { opacity: 0, y: 16, scale: 0.98 }}
+        animate={morph ? { opacity: 1 } : mobile ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }}
+        exit={morph ? { opacity: 0, transition: { duration: 0.22, ease: 'easeOut' } } : mobile ? { y: '100%' } : { opacity: 0, y: 10, scale: 0.98 }}
+        transition={morph ? { duration: 0.3, ease: easeOut } : mobile ? spring : { duration: 0.32, ease: easeOut }}
         drag={mobile ? 'y' : false}
         dragListener={false}
         dragControls={controls}

@@ -230,6 +230,7 @@ export function Mascot() {
           whileTap={{ scale: 0.9 }}
           className="relative block h-[64px] w-[64px] touch-manipulation"
           aria-label="Snap, the mascot. Tap me."
+          data-cursor="Poke"
           title="Tap me"
         >
           <div className={sleeping || reduce ? '' : 'snap-bob'}>

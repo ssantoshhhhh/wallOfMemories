@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { BookUser, CornerDownLeft, Layers, LayoutGrid, MoonStar, Play, Search } from 'lucide-react'
 import { actions, setState, useStore } from '../lib/store'
 import { members } from '../data/members'
+import { flight } from '../lib/transition'
 import { Avatar } from './Avatar'
 
 type Row = { key: string; group: string; label: string; sub?: string; icon: React.ReactNode; run: (alt: boolean) => void }
@@ -59,7 +60,11 @@ export function CommandPalette() {
             <Avatar member={m} />
           </span>
         ),
-        run: (alt) => (alt ? actions.flyTo(m.id) : actions.open({ kind: 'person', id: m.id })),
+        run: (alt) => {
+          flight.begin(m.id, null)
+          if (alt) actions.flyTo(m.id)
+          else actions.open({ kind: 'person', id: m.id })
+        },
       }))
     return s ? [...ppl, ...go] : [...go.slice(0, 2), ...ppl, ...go.slice(2)]
   }, [q])

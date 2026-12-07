@@ -23,6 +23,9 @@ It's a plain static site, with no server or database to run.
 | **Replay** | A full-screen roll call of everyone's portrait with slow pan-and-zoom and music. |
 | **⌘K search** | Find anyone by name, nickname or registration number. `↵` opens their profile, `⇧↵` flies to them on the wall. |
 | **Music** | A spinning vinyl player. The default track is generated live, so no audio files ship with the app. |
+| **Viewfinder cursor** | Mouse and trackpad only: four camera focus brackets around a dot, gliding after the pointer. Over a card or button they spring out and lock onto its edges like autofocus, with a small "● VIEW", "FLIP" or "POKE" tag. Clicking squeezes them with a shutter flash, and dragging the wall tightens them. Buttons pull gently toward the cursor, and it stays visible on photos and in dark mode. Phones keep normal touch. |
+| **Hover effects** | Cards tilt in 3D toward the mouse with a moving light glare, photos zoom slightly inside their frames, and names get an underline. |
+| **Open / close** | Clicking a card lifts its photo off (leaving an empty slot) and flies it into the profile; closing flies it back into its slot. Replay grows as a circle from where you clicked and shrinks back into it. |
 | **Light / dark** | Remembers your choice, otherwise follows the system setting. |
 
 Everything animates with `transform`/`opacity` only, the wall camera bypasses React, and motion is turned off if the user has asked their system for reduced motion. It holds 60fps even with the CPU slowed 4×.

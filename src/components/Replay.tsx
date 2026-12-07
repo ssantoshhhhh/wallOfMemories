@@ -6,6 +6,7 @@ import { site } from '../data/config'
 import { firstName } from '../lib/util'
 import { members } from '../data/members'
 import { easeOut } from '../lib/motion'
+import { lastPointer } from '../lib/transition'
 import { music, useMusic } from '../lib/music'
 
 const DUR = 5200
@@ -18,6 +19,7 @@ const TITLE_DUR = 2600
 type Slide = { id: string; image: string; title: string; kicker: string; caption?: string; year: number; portrait?: boolean }
 
 export function Replay() {
+  const [origin] = useState(() => ({ ...lastPointer }))
   // a roll call of everyone's portrait
   const memories = useMemo<Slide[]>(() => {
     const faces = members.filter((m) => m.photo)
@@ -112,10 +114,10 @@ export function Replay() {
   return (
     <motion.div
       className="fixed inset-0 z-[80] overflow-hidden bg-[#0b0b0a] text-white"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4, ease: easeOut }}
+      // grows out of wherever you clicked, and shrinks back into it on close
+      initial={{ clipPath: `circle(0px at ${origin.x}px ${origin.y}px)` }}
+      animate={{ clipPath: `circle(150vmax at ${origin.x}px ${origin.y}px)`, transition: { duration: 0.75, ease: [0.65, 0, 0.35, 1] } }}
+      exit={{ clipPath: `circle(0px at ${origin.x}px ${origin.y}px)`, transition: { duration: 0.55, ease: [0.65, 0, 0.35, 1] } }}
     >
       <AnimatePresence initial={false}>
         {m && (
