@@ -47,6 +47,7 @@
   --shadow: 0 1px 2px rgb(20 18 15 / 0.04), 0 10px 28px -12px rgb(20 18 15 / 0.2);
   --shadow-lg: 0 2px 4px rgb(20 18 15 / 0.04), 0 24px 60px -20px rgb(20 18 15 / 0.32);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --snap-line: #1a1917;
   color-scheme: light;
 }
 
@@ -70,6 +71,7 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 30px -12px rgb(0 0 0 / 0.7);
   --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.4), 0 30px 70px -20px rgb(0 0 0 / 0.85);
+  --snap-line: #d6d2c9;
   color-scheme: dark;
 }
 
@@ -103,8 +105,7 @@ img {
   }
   ::selection {
     background: color-mix(in srgb, var(--accent) 22%, transparent);
-  }
-}
+  }}
 
 @layer components {
   /* ───────── shared surfaces (solid, no backdrop blur = cheap to composite) ───────── */
@@ -160,8 +161,7 @@ img {
   @media (hover: hover) {
     .btn-primary:not(:disabled):hover {
       opacity: 0.86;
-    }
-  }
+    }}
   .btn-ghost {
     display: inline-flex;
     align-items: center;
@@ -185,8 +185,7 @@ img {
     .btn-ghost:hover {
       color: var(--ink);
       background: color-mix(in srgb, var(--ink) 4%, transparent);
-    }
-  }
+    }}
   .ctrl-btn {
     display: grid;
     place-items: center;
@@ -207,8 +206,7 @@ img {
   @media (hover: hover) {
     .ctrl-btn:hover {
       color: var(--ink);
-    }
-  }
+    }}
   .ctrl-group {
     display: flex;
     align-items: center;
@@ -238,8 +236,7 @@ img {
     .ctrl-btn-flat:hover {
       background: color-mix(in srgb, var(--ink) 6%, transparent);
       color: var(--ink);
-    }
-  }
+    }}
 
   /* ───────── wall ───────── */
   .wall-root {
@@ -254,7 +251,20 @@ img {
   }
   .wall-item {
     contain: layout style;
-    animation: fade-in 0.45s var(--ease) both;
+    /* `scale` is independent of `transform`, so popping in never fights the position */
+    animation: pop-in 0.55s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      scale: 0.88;
+    }}
+  /* pile ⇄ wall: every card glides, slightly staggered */
+  .wall-root.is-shuffling .wall-item {
+    transition: transform 0.95s cubic-bezier(0.2, 0.85, 0.25, 1) var(--d, 0ms);
+  }
+  .wall-root.is-shuffling .wall-card {
+    transition: transform 0.95s cubic-bezier(0.2, 0.85, 0.25, 1) var(--d, 0ms);
   }
   .wall-card {
     transform: rotate(var(--r));
@@ -272,8 +282,7 @@ img {
     }
     .wall-item[data-open]:hover .frame {
       box-shadow: var(--shadow-lg);
-    }
-  }
+    }}
   .wall-item.is-highlight {
     z-index: 6;
   }
@@ -299,13 +308,11 @@ img {
     100% {
       opacity: 0;
       transform: scale(1.08);
-    }
-  }
+    }}
   @keyframes fade-in {
     from {
       opacity: 0;
-    }
-  }
+    }}
 
   /* ───────── cards ───────── */
   .frame {
@@ -333,28 +340,6 @@ img {
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.05);
     pointer-events: none;
   }
-  .note {
-    border-radius: 6px;
-    box-shadow: var(--shadow-sm);
-  }
-  .year-card {
-    border-radius: 6px;
-    background: var(--ink);
-    color: var(--paper);
-    box-shadow: var(--shadow);
-  }
-  .rec-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: blink 2s ease-in-out infinite;
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0.3;
-    }
-  }
 
   /* ───────── views ───────── */
   .view-scroll {
@@ -365,54 +350,6 @@ img {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-  .seg {
-    display: flex;
-    padding: 3px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--card);
-  }
-  .seg-btn {
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink-soft);
-    white-space: nowrap;
-    transition:
-      background-color 0.25s var(--ease),
-      color 0.25s;
-  }
-  .seg-btn.is-on {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .filter-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    padding: 7px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--card);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink-soft);
-    transition:
-      background-color 0.25s var(--ease),
-      color 0.25s,
-      border-color 0.25s,
-      transform 0.2s var(--ease);
-  }
-  .filter-chip:active {
-    transform: scale(0.96);
-  }
-  .filter-chip.is-on {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
-  }
   .rise {
     animation: rise 0.6s var(--ease) both;
   }
@@ -420,8 +357,7 @@ img {
     from {
       opacity: 0;
       transform: translate3d(0, 14px, 0);
-    }
-  }
+    }}
   .lift {
     transition: transform 0.45s var(--ease);
   }
@@ -438,16 +374,7 @@ img {
     .lift:hover .frame,
     .frame.lift:hover {
       box-shadow: var(--shadow-lg);
-    }
-  }
-  .zoom-img img {
-    transition: transform 0.8s var(--ease);
-  }
-  @media (hover: hover) {
-    .zoom-img:hover img {
-      transform: scale(1.03);
-    }
-  }
+    }}
   .search-field {
     display: flex;
     align-items: center;
@@ -472,55 +399,9 @@ img {
   @media (min-width: 640px) {
     .search-field input {
       font-size: 14px;
-    }
-  }
-  .no-scrollbar {
-    scrollbar-width: none;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
+    }}
 
   /* timeline */
-  .timeline-spine {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 15px;
-    width: 1px;
-    background: var(--line);
-  }
-  @media (min-width: 640px) {
-    .timeline-spine {
-      left: 50%;
-    }
-  }
-  .timeline-dot {
-    position: absolute;
-    top: 24px;
-    left: 11px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--ink);
-    box-shadow: 0 0 0 4px var(--paper);
-    z-index: 1;
-  }
-  @media (min-width: 640px) {
-    .timeline-dot {
-      left: calc(50% - 4px);
-    }
-  }
-  .year-pill {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 8px 18px;
-    border-radius: 999px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-sm);
-  }
 
   /* ───────── modals ───────── */
   .sheet-close {
@@ -564,170 +445,8 @@ img {
     background: rgb(255 255 255 / 0.75);
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.25);
   }
-  .viewer-nav {
-    position: absolute;
-    top: 50%;
-    translate: 0 -50%;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.12);
-    color: #fff;
-    transition:
-      background-color 0.2s,
-      transform 0.2s var(--ease);
-  }
-  .viewer-nav:active {
-    transform: scale(0.9);
-  }
-  @media (hover: hover) {
-    .viewer-nav:hover {
-      background: rgb(255 255 255 / 0.22);
-    }
-  }
-  .tag-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-  }
-  .person-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px 3px 3px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    font-size: 13px;
-    font-weight: 500;
-    transition:
-      border-color 0.2s,
-      transform 0.2s var(--ease);
-  }
-  .person-chip:active {
-    transform: scale(0.96);
-  }
-  @media (hover: hover) {
-    .person-chip:hover {
-      border-color: color-mix(in srgb, var(--ink) 25%, transparent);
-    }
-  }
-  .reaction {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    font-size: 15px;
-    color: var(--ink-soft);
-    transition:
-      border-color 0.2s,
-      background-color 0.2s,
-      color 0.2s,
-      transform 0.2s var(--ease);
-  }
-  .reaction:active {
-    transform: scale(0.94);
-  }
-  .reaction.is-on {
-    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-    color: var(--accent);
-  }
-  .reaction-pop {
-    display: inline-block;
-    animation: pop 0.4s var(--ease);
-  }
-  @keyframes pop {
-    0% {
-      transform: scale(0.6);
-    }
-    55% {
-      transform: scale(1.2);
-    }
-  }
 
   /* signatures are written in coloured ink, so they always sit on light paper */
-  .sign-form {
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    background: #faf9f6;
-    overflow: hidden;
-    color-scheme: light;
-  }
-  .sign-form textarea {
-    width: 100%;
-    resize: none;
-    background: transparent;
-    outline: none;
-    padding: 12px 14px 6px;
-    line-height: 1.15;
-  }
-  .sign-form textarea::placeholder,
-  .sign-form input::placeholder {
-    color: #a09e97;
-  }
-  .sign-form input {
-    color: #1a1917;
-    font-size: 16px;
-  }
-  @media (min-width: 640px) {
-    .sign-form input {
-      font-size: 14px;
-    }
-  }
-  .sign-form .border-line {
-    border-color: rgb(0 0 0 / 0.07);
-  }
-  .signature {
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: #faf9f6;
-    border: 1px solid rgb(0 0 0 / 0.05);
-  }
-  .field {
-    display: grid;
-    gap: 6px;
-  }
-  .field > span {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--ink-soft);
-  }
-  .field > input,
-  .field > textarea {
-    width: 100%;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    background: var(--paper);
-    padding: 10px 12px;
-    font-size: 16px;
-    outline: none;
-    resize: none;
-    transition: border-color 0.2s;
-  }
-  @media (min-width: 640px) {
-    .field > input,
-    .field > textarea {
-      font-size: 14px;
-    }
-  }
-  .field > input:focus,
-  .field > textarea:focus {
-    border-color: color-mix(in srgb, var(--ink) 30%, transparent);
-  }
-  .dropzone {
-    position: relative;
-    transition: transform 0.35s var(--ease);
-  }
-  .dropzone.is-over {
-    transform: scale(1.01);
-    outline: 2px dashed var(--accent);
-    outline-offset: 6px;
-  }
 
   /* ───────── music ───────── */
   .vinyl {
@@ -741,8 +460,7 @@ img {
   @keyframes spin {
     to {
       transform: rotate(360deg);
-    }
-  }
+    }}
   .eq i {
     display: block;
     width: 2px;
@@ -765,8 +483,7 @@ img {
     }
     50% {
       transform: scaleY(1);
-    }
-  }
+    }}
 
   /* ───────── replay ───────── */
   .replay-btn {
@@ -808,32 +525,28 @@ img {
     }
     to {
       transform: scale(1.1) translate3d(-1.5%, -1%, 0);
-    }
-  }
+    }}
   @keyframes kb1 {
     from {
       transform: scale(1.1) translate3d(1.5%, 1%, 0);
     }
     to {
       transform: scale(1.02);
-    }
-  }
+    }}
   @keyframes kb2 {
     from {
       transform: scale(1.03) translate3d(-1%, 1%, 0);
     }
     to {
       transform: scale(1.1) translate3d(1%, -1%, 0);
-    }
-  }
+    }}
   @keyframes kb3 {
     from {
       transform: scale(1.1);
     }
     to {
       transform: scale(1.02) translate3d(1%, 1%, 0);
-    }
-  }
+    }}
 
   /* ───────── intro ───────── */
   .intro {
@@ -861,103 +574,23 @@ img {
     border-radius: 2px;
     background: #000;
   }
+  .film-frame {
+    position: relative;
+  }
   .film-frame img {
-    opacity: 0;
-    transform: scale(1.06);
-    transition:
-      opacity 0.9s var(--ease),
-      transform 1.2s var(--ease);
+    opacity: 0.5;
+    filter: grayscale(1) contrast(1.3) brightness(0.8);
   }
   .film-frame.is-developed img {
     opacity: 1;
-    transform: scale(1);
-  }
-
-  /* ───────── whispers ───────── */
-  .whisper {
-    position: relative;
-    padding: 20px 20px 14px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
+    filter: none;
     transition:
-      transform 0.45s var(--ease),
-      box-shadow 0.45s var(--ease),
-      opacity 0.45s var(--ease);
-  }
-  @media (hover: hover) {
-    .whisper:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow);
-    }
-  }
-  .whisper-act {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 999px;
-    color: var(--ink-faint);
-    transition:
-      color 0.2s,
-      background-color 0.2s,
-      transform 0.2s var(--ease);
-  }
-  .whisper-act:active {
-    transform: scale(0.92);
-  }
-  @media (hover: hover) {
-    .whisper-act:hover {
-      color: var(--ink);
-      background: color-mix(in srgb, var(--ink) 6%, transparent);
-    }
-  }
-  .whisper-act.is-on {
-    color: var(--accent);
-  }
-  .whisper.is-sealing {
-    transform: translate3d(0, 24px, 0) scale(0.96);
-    opacity: 0;
+      opacity 0.6s var(--ease),
+      filter 0.9s var(--ease);
   }
 
   /* ───────── signature day ───────── */
-  .shirt {
-    padding: 22px 24px 28px;
-    border-radius: 18px;
-    background: #faf9f6;
-    border: 1px solid rgb(0 0 0 / 0.05);
-  }
-  [data-theme='dark'] .shirt {
-    background: #ecebe6;
-  }
-  .shirt-sign {
-    display: inline-block;
-    padding: 4px 2px;
-    transition: transform 0.3s var(--ease);
-  }
-  @media (hover: hover) {
-    .shirt-sign:hover {
-      transform: scale(1.08);
-    }
-  }
-  .signature-mark {
-    font-family: var(--font-hand);
-    font-size: 32px;
-    line-height: 1;
-    transform: rotate(-5deg);
-    transform-origin: left bottom;
-    text-shadow:
-      0 0 2px #fff,
-      0 0 10px rgb(255 255 255 / 0.85);
-  }
-  .vf-corner {
-    position: absolute;
-    width: 16px;
-    height: 16px;
-    border-left: 1.5px solid rgb(255 255 255 / 0.7);
-    border-top: 1.5px solid rgb(255 255 255 / 0.7);
-    pointer-events: none;
-  }
+
   .lens-flash {
     animation: flash 0.35s ease-out forwards;
   }
@@ -967,46 +600,7 @@ img {
     }
     to {
       opacity: 0;
-    }
-  }
-  .shutter {
-    display: grid;
-    place-items: center;
-    width: 66px;
-    height: 66px;
-    border-radius: 50%;
-    border: 3px solid #fff;
-  }
-  .shutter span {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: #fff;
-    transition: transform 0.15s var(--ease);
-  }
-  .shutter:not(:disabled):active span {
-    transform: scale(0.86);
-  }
-  .shutter:disabled {
-    opacity: 0.35;
-  }
-  .lens-ctl {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    color: rgb(255 255 255 / 0.85);
-    background: rgb(255 255 255 / 0.1);
-    transition: transform 0.2s var(--ease);
-  }
-  .lens-ctl:active {
-    transform: scale(0.95);
-  }
-}
+    }}}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1015,5 +609,70 @@ img {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }}
+
+/* ───────── fun layer ───────── */
+@layer components {
+  /* highlighter sweep */
+  .marker {
+    background: linear-gradient(transparent 58%, color-mix(in srgb, #f2b544 70%, transparent) 58%) no-repeat 0 0 / 0% 100%;
+    animation: marker 0.9s 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    color: var(--ink);
+    font-weight: 500;
+    padding: 0 2px;
   }
-}
+  [data-theme='dark'] .marker {
+    background-image: linear-gradient(transparent 58%, color-mix(in srgb, #f2b544 45%, transparent) 58%);
+  }
+  @keyframes marker {
+    to {
+      background-size: 100% 100%;
+    }}
+
+  /* Snap */
+  .snap-bob {
+    animation: snap-bob 2.8s ease-in-out infinite;
+  }
+  @keyframes snap-bob {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0);
+    }
+    50% {
+      transform: translateY(-3px) rotate(-1.5deg);
+    }}
+  .snap-zzz text {
+    animation: zzz 2.4s ease-in-out infinite;
+  }
+  .snap-zzz text:nth-child(2) {
+    animation-delay: -1.2s;
+  }
+  @keyframes zzz {
+    0% {
+      opacity: 0;
+      transform: translate(0, 4px);
+    }
+    40% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(6px, -10px);
+    }}
+  .snap-bubble {
+    padding: 9px 14px 10px;
+    border-radius: 18px 18px 18px 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  /* 3D tilt on yearbook cards (desktop) */
+  .tilt {
+    transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.5s var(--ease);
+    will-change: transform;
+  }
+  .tilt.is-tilting {
+    transition: transform 0.08s linear;
+  }}

@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BookUser, Camera, Clock3, CornerDownLeft, Feather, Images, LayoutGrid, Mail, MoonStar, PenLine, Pin, Play, Search } from 'lucide-react'
-import { actions, selectMemories, setState, useStore } from '../lib/store'
+import { BookUser, CornerDownLeft, Layers, LayoutGrid, MoonStar, Play, Search } from 'lucide-react'
+import { actions, setState, useStore } from '../lib/store'
 import { members } from '../data/members'
 import { Avatar } from './Avatar'
-import { formatDate } from '../lib/util'
-import { thumb } from '../lib/img'
 
 type Row = { key: string; group: string; label: string; sub?: string; icon: React.ReactNode; run: (alt: boolean) => void }
 
 export function CommandPalette() {
   const open = useStore((s) => s.palette)
-  const memories = useStore(selectMemories)
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -43,26 +40,20 @@ export function CommandPalette() {
     const s = q.trim().toLowerCase()
     const match = (...t: (string | undefined)[]) => !s || t.some((x) => x?.toLowerCase().includes(s))
     const go: Row[] = [
-      { key: 'a-add', group: 'Actions', label: 'Pin a new memory', icon: <Pin size={16} />, run: () => actions.open({ kind: 'add' }) },
-      { key: 'a-replay', group: 'Actions', label: 'Replay the four years', icon: <Play size={16} />, run: () => actions.open({ kind: 'replay' }) },
-      { key: 'a-whisper', group: 'Actions', label: 'Write an anonymous whisper', icon: <Feather size={16} />, run: () => actions.open({ kind: 'whisper' }) },
-      { key: 'a-lens', group: 'Actions', label: 'Sign Signature Day with your photo', icon: <Camera size={16} />, run: () => actions.open({ kind: 'lens' }) },
-      { key: 'v-wall', group: 'Actions', label: 'Go to the wall', icon: <LayoutGrid size={16} />, run: () => close(() => actions.setView('wall')) },
-      { key: 'v-gallery', group: 'Actions', label: 'Open the archive', icon: <Images size={16} />, run: () => close(() => actions.setView('gallery')) },
-      { key: 'v-timeline', group: 'Actions', label: 'Open the timeline', icon: <Clock3 size={16} />, run: () => close(() => actions.setView('timeline')) },
       { key: 'v-people', group: 'Actions', label: 'Open the yearbook', icon: <BookUser size={16} />, run: () => close(() => actions.setView('people')) },
-      { key: 'v-whispers', group: 'Actions', label: 'Read the whispers', icon: <Mail size={16} />, run: () => close(() => actions.setView('whispers')) },
-      { key: 'v-signday', group: 'Actions', label: 'Open Signature Day', icon: <PenLine size={16} />, run: () => close(() => actions.setView('signday')) },
+      { key: 'a-replay', group: 'Actions', label: 'Replay everyone', icon: <Play size={16} />, run: () => actions.open({ kind: 'replay' }) },
+      { key: 'a-pile', group: 'Actions', label: 'Stack the wall into a pile', icon: <Layers size={16} />, run: () => close(actions.toggleStack) },
+      { key: 'v-wall', group: 'Actions', label: 'Go to the wall', icon: <LayoutGrid size={16} />, run: () => close(() => actions.setView('wall')) },
       { key: 'a-theme', group: 'Actions', label: 'Toggle dark mode', icon: <MoonStar size={16} />, run: () => close(actions.toggleTheme) },
     ].filter((r) => match(r.label))
     const ppl: Row[] = members
-      .filter((m) => match(m.name, m.nickname, m.superlative))
-      .slice(0, s ? 8 : 4)
+      .filter((m) => match(m.name, m.nickname, m.regd))
+      .slice(0, s ? 10 : 5)
       .map((m) => ({
         key: `p-${m.id}`,
         group: 'People',
         label: m.name,
-        sub: m.nickname ? `“${m.nickname}” · ${m.superlative ?? ''}` : m.superlative,
+        sub: [m.nickname, m.regd].filter(Boolean).join(' · '),
         icon: (
           <span className="block h-7 w-7 overflow-hidden rounded-full">
             <Avatar member={m} />
@@ -70,23 +61,8 @@ export function CommandPalette() {
         ),
         run: (alt) => (alt ? actions.flyTo(m.id) : actions.open({ kind: 'person', id: m.id })),
       }))
-    const mems: Row[] = memories
-      .filter((m) => match(m.title, m.caption, m.place, m.tag))
-      .slice(0, s ? 8 : 4)
-      .map((m) => ({
-        key: `m-${m.id}`,
-        group: 'Memories',
-        label: m.title,
-        sub: `${formatDate(m.date)}${m.place ? ` · ${m.place}` : ''}`,
-        icon: (
-          <span className="relative block h-7 w-7 overflow-hidden rounded-md">
-            <img src={thumb(m.image, 80)} alt="" className="h-full w-full object-cover" decoding="async" />
-          </span>
-        ),
-        run: (alt) => (alt ? actions.flyTo(m.id) : actions.open({ kind: 'memory', id: m.id })),
-      }))
-    return s ? [...ppl, ...mems, ...go] : [...go.slice(0, 2), ...ppl, ...mems, ...go.slice(2)]
-  }, [q, memories])
+    return s ? [...ppl, ...go] : [...go.slice(0, 2), ...ppl, ...go.slice(2)]
+  }, [q])
 
   const close = (then?: () => void) => {
     setState({ palette: false })
@@ -136,7 +112,7 @@ export function CommandPalette() {
                 }}
                 onKeyDown={onKey}
                 autoFocus
-                placeholder="Find a classmate, a memory, a place…"
+                placeholder="Find a classmate by name or number…"
                 className="h-14 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-faint"
               />
               <kbd className="kbd">esc</kbd>

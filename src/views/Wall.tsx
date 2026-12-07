@@ -1,11 +1,12 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Dices, Home, Minus, Plus } from 'lucide-react'
+import { Dices, Home, Layers, Minus, Plus } from 'lucide-react'
 import { members } from '../data/members'
-import { notes } from '../data/memories'
 import { site } from '../data/config'
-import { actions, getState, selectMemories, useStore } from '../lib/store'
+import { actions, getState, useStore } from '../lib/store'
 import { buildTile, type Placed } from '../lib/layout'
-import { MemoryCard, NoteCard, PortraitCard } from '../components/cards'
+import { PortraitCard } from '../components/cards'
+import { hashString, mulberry32 } from '../lib/random'
+import { mascot } from '../lib/mascot'
 
 type Cam = { x: number; y: number; z: number }
 const MIN_Z = 0.35
@@ -24,9 +25,8 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
  * then as a low-priority transition), so dragging and pinching never wait on React.
  */
 export function Wall() {
-  const memories = useStore(selectMemories)
   const focus = useStore((s) => s.focus)
-  const tile = useMemo(() => buildTile(members, memories, notes), [memories])
+  const tile = useMemo(() => buildTile(members), [])
 
   const rootRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
@@ -76,7 +76,14 @@ export function Wall() {
     anim.current = null
   }
 
-  const hideHint = () => hintRef.current?.classList.add('opacity-0', 'pointer-events-none')
+  const explored = useRef(false)
+  const hideHint = () => {
+    hintRef.current?.classList.add('opacity-0', 'pointer-events-none')
+    if (!explored.current) {
+      explored.current = true
+      setTimeout(() => mascot.say('explore'), 600)
+    }
+  }
 
   const animateTo = useCallback(
     (target: Cam, ms = 900, arc = 0) => {
@@ -116,7 +123,10 @@ export function Wall() {
       if (ms === 0) {
         cam.current = target
         apply()
-      } else animateTo(target, ms)
+      } else {
+        animateTo(target, ms)
+        mascot.say('home')
+      }
     },
     [tile, apply, animateTo, camFor],
   )
@@ -161,7 +171,7 @@ export function Wall() {
   }, [focus, flyToId])
 
   const shuffleJump = useCallback(() => {
-    const pool = tile.items.filter((p) => p.item.kind === 'memory' || p.item.kind === 'person')
+    const pool = tile.items.filter((p) => p.item.kind === 'person')
     flyToId(pool[Math.floor(Math.random() * pool.length)].item.id)
   }, [tile, flyToId])
 
@@ -223,6 +233,7 @@ export function Wall() {
       } else if (e.key === '+' || e.key === '=') zoomAt(1.25, undefined, undefined, 320)
       else if (e.key === '-') zoomAt(1 / 1.25, undefined, undefined, 320)
       else if (e.key === '0') home()
+      else if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey) actions.toggleStack()
       else if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey) shuffleJump()
     }
     window.addEventListener('keydown', onKey)
@@ -348,10 +359,8 @@ export function Wall() {
 
   const openTarget = (target: string) => {
     const [kind, id] = target.split(':')
-    const list = selectMemories(getState()).map((m) => m.id)
-    if (kind === 'memory') actions.open({ kind: 'memory', id, list })
-    else if (kind === 'person') actions.open({ kind: 'person', id })
-    else if (kind === 'action' && id === 'add') actions.open({ kind: 'add' })
+    if (kind === 'person') actions.open({ kind: 'person', id })
+    else if (kind === 'action' && id === 'people') actions.setView('people')
     else if (kind === 'action' && id === 'replay') actions.open({ kind: 'replay' })
   }
 
@@ -376,30 +385,85 @@ export function Wall() {
     return out
   }, [bucket, tile])
 
+  /* ───── pile mode: Snap sweeps one copy of the wall into a messy stack ───── */
+  const stacked = useStore((s) => s.stacked)
+  const [mode, setMode] = useState<'spread' | 'stack' | 'spreading'>('spread')
+  const pile = useRef({ i: 0, j: 0, cx: 0, cy: 0 })
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    if (stacked) {
+      const { x, y, z } = cam.current
+      const cx = (root.clientWidth / 2 - x) / z
+      const cy = (root.clientHeight / 2 - y) / z
+      pile.current = { i: Math.floor(cx / tile.W), j: Math.floor(cy / tile.H), cx, cy }
+      setMode('stack')
+      const tz = homeZoom()
+      animateTo({ z: tz, x: root.clientWidth / 2 - cx * tz, y: root.clientHeight / 2 - cy * tz }, 700)
+      explored.current = true // Snap is already talking about the pile
+      hideHint()
+    } else if (mode === 'stack') {
+      setMode('spreading')
+      const t = setTimeout(() => setMode('spread'), 1300)
+      return () => clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stacked])
+
+  const pileOffsets = useMemo(() => {
+    const m = new Map<string, { dx: number; dy: number; rot: number; delay: number }>()
+    tile.items.forEach((p, k) => {
+      const r = mulberry32(hashString(p.item.id))
+      const g = () => (r() + r() + r()) / 3 - 0.5 // bunch towards the middle
+      m.set(p.item.id, { dx: g() * 380, dy: g() * 300, rot: (r() - 0.5) * 40, delay: (k % 24) * 14 + r() * 80 })
+    })
+    return m
+  }, [tile])
+
+  const rendered = useMemo(() => {
+    if (mode === 'spread') return visible.map((v) => ({ ...v, stack: false }))
+    const { i, j } = pile.current
+    const pileItems = tile.items
+      .map((p) => ({ p, X: p.x + i * tile.W, Y: p.y + j * tile.H, key: `${p.item.kind}:${p.item.id}:${i}:${j}`, stack: mode === 'stack' }))
+      .sort((a, b) => (a.p.item.kind === 'hero' ? 1 : 0) - (b.p.item.kind === 'hero' ? 1 : 0))
+    if (mode === 'stack') return pileItems
+    const keys = new Set(pileItems.map((x) => x.key))
+    return [...visible.filter((v) => !keys.has(v.key)).map((v) => ({ ...v, stack: false })), ...pileItems]
+  }, [mode, visible, tile])
+
   const items = useMemo(
     () =>
-      visible.map(({ p, X, Y, key }) => (
+      rendered.map(({ p, X, Y, key, stack }) => {
+        const o = pileOffsets.get(p.item.id)!
+        const px = stack ? pile.current.cx + o.dx - p.w / 2 : X
+        const py = stack ? pile.current.cy + o.dy - p.h / 2 : Y
+        return (
         <div
           key={key}
-          data-open={p.item.kind === 'note' || p.item.kind === 'hero' ? undefined : `${p.item.kind}:${p.item.id}`}
+          data-open={p.item.kind === 'hero' ? undefined : `${p.item.kind}:${p.item.id}`}
           className={`wall-item absolute ${highlight === p.item.id ? 'is-highlight' : ''} ${p.item.kind === 'hero' ? 'is-hero' : ''}`}
-          style={{ transform: `translate3d(${X}px, ${Y}px, 0)`, width: p.w, height: p.h, ['--r' as string]: `${p.rot}deg` }}
+          style={{
+            transform: `translate3d(${px}px, ${py}px, 0)`,
+            width: p.w,
+            height: p.h,
+            ['--r' as string]: `${stack ? o.rot : p.rot}deg`,
+            ['--d' as string]: `${o.delay}ms`,
+          }}
         >
           <div className="wall-card relative h-full w-full">
             {p.item.kind === 'person' && <PortraitCard m={p.item.member} />}
-            {p.item.kind === 'memory' && <MemoryCard m={p.item.memory} />}
-            {p.item.kind === 'note' && <NoteCard n={p.item.note} />}
             {p.item.kind === 'hero' && <HeroCard />}
           </div>
         </div>
-      )),
-    [visible, highlight],
+        )
+      }),
+    [rendered, highlight, pileOffsets],
   )
 
   return (
     <div
       ref={rootRef}
-      className="wall-root absolute inset-0 cursor-grab touch-none overflow-hidden"
+      className={`wall-root absolute inset-0 cursor-grab touch-none overflow-hidden ${mode !== 'spread' ? 'is-shuffling' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -421,6 +485,9 @@ export function Wall() {
 
       {/* controls */}
       <div className="absolute bottom-[96px] right-4 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6" onPointerDown={(e) => e.stopPropagation()}>
+        <button className={`ctrl-btn ${stacked ? '!bg-ink !text-paper' : ''}`} onClick={() => actions.toggleStack()} title={stacked ? 'Spread out (S)' : 'Make a pile (S)'} aria-label={stacked ? 'Spread the photos out' : 'Stack the photos into a pile'} aria-pressed={stacked}>
+          <Layers size={17} />
+        </button>
         <button className="ctrl-btn" onClick={shuffleJump} title="Random memory (R)" aria-label="Fly to a random memory">
           <Dices size={17} />
         </button>
@@ -453,11 +520,13 @@ function HeroCard() {
       <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">{site.batch}</div>
       <div>
         <h1 className="font-serif text-[58px] italic leading-[0.9] tracking-tight text-ink">{site.name}</h1>
-        <p className="mt-3 max-w-[30ch] text-[14px] leading-snug text-ink-soft">{site.tagline}</p>
+        <p className="mt-3 max-w-[30ch] text-[15px] leading-snug text-ink-soft">
+          <span className="marker">{members.length} faces</span>, one batch, a thousand stories.
+        </p>
       </div>
       <div className="flex gap-2">
-        <button data-open="action:add" className="btn-primary h-9 px-4 text-[13px]">
-          Pin a memory
+        <button data-open="action:people" className="btn-primary h-9 px-4 text-[13px]">
+          Meet everyone
         </button>
         <button data-open="action:replay" className="btn-ghost h-9">
           Replay

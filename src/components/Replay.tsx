@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Pause, Play, X } from 'lucide-react'
-import { actions, selectMemories, useStore } from '../lib/store'
+import { actions } from '../lib/store'
 import { site } from '../data/config'
-import { firstName, formatDate } from '../lib/util'
+import { firstName } from '../lib/util'
 import { members } from '../data/members'
 import { easeOut } from '../lib/motion'
 import { music, useMusic } from '../lib/music'
@@ -18,22 +18,12 @@ const TITLE_DUR = 2600
 type Slide = { id: string; image: string; title: string; kicker: string; caption?: string; year: number; portrait?: boolean }
 
 export function Replay() {
-  const mems = useStore(selectMemories)
-  // memories if the batch has pinned any; otherwise a roll-call of everyone's portrait
+  // a roll call of everyone's portrait
   const memories = useMemo<Slide[]>(() => {
-    if (mems.length)
-      return mems.map((m) => ({
-        id: m.id,
-        image: m.image,
-        title: m.title,
-        kicker: `${formatDate(m.date)}${m.place ? ` · ${m.place}` : ''}`,
-        caption: m.caption,
-        year: 0,
-      }))
     const faces = members.filter((m) => m.photo)
-    return faces.map((m, k) => ({ id: m.id, image: m.photo!, title: firstName(m.name), kicker: m.regd ?? '', caption: m.name, year: Math.floor((k * 4) / faces.length) + 1, portrait: true }))
-  }, [mems])
-  const isRollCall = !mems.length
+    return faces.map((m) => ({ id: m.id, image: m.photo!, title: m.nickname ?? firstName(m.name), kicker: m.regd ?? '', caption: m.name, year: 1, portrait: true }))
+  }, [])
+  const isRollCall = true
   const { playing: musicOn } = useMusic()
   const [i, setI] = useState(-1) // -1 = title card, -2 = end card
   const [paused, setPaused] = useState(false)

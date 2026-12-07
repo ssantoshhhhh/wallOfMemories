@@ -1,12 +1,10 @@
-import type { Member, Memory, Note } from '../data/types'
-import { memorySize, NOTE_SIZE, portraitSize } from '../components/cards'
+import type { Member } from '../data/types'
+import { portraitSize } from '../components/cards'
 import { hashString, mulberry32, shuffle } from './random'
 
 export type WallItem =
   | { kind: 'hero'; id: 'hero' }
   | { kind: 'person'; id: string; member: Member }
-  | { kind: 'memory'; id: string; memory: Memory }
-  | { kind: 'note'; id: string; note: Note }
 
 export interface Placed {
   item: WallItem
@@ -35,21 +33,13 @@ function sizeOf(it: WallItem) {
       return HERO_SIZE
     case 'person':
       return portraitSize()
-    case 'memory':
-      return memorySize(it.memory)
-    case 'note':
-      return NOTE_SIZE
   }
 }
 
 /** Packs every card into a seamless, repeatable tile (masonry columns w/ jitter). */
-export function buildTile(members: Member[], memories: Memory[], notes: Note[]): Tile {
-  const rand = mulberry32(hashString(`${members.length}:${memories.length}`) ^ 0x2027)
-  const pool: WallItem[] = [
-    ...members.map((m) => ({ kind: 'person' as const, id: m.id, member: m })),
-    ...memories.map((m) => ({ kind: 'memory' as const, id: m.id, memory: m })),
-    ...notes.map((n) => ({ kind: 'note' as const, id: n.id, note: n })),
-  ]
+export function buildTile(members: Member[]): Tile {
+  const rand = mulberry32(hashString(`${members.length}`) ^ 0x2027)
+  const pool: WallItem[] = members.map((m) => ({ kind: 'person' as const, id: m.id, member: m }))
   const items = shuffle(pool, rand)
 
   const total = items.reduce((s, it) => s + sizeOf(it).h + GAP, 0) + HERO_SIZE.h

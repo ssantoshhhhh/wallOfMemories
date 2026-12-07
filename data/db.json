@@ -1,0 +1,19 @@
+{
+ "version": 9,
+ "memories": [],
+ "signatures": {
+  "23b91a0749": [
+   {
+    "id": "smxdo2rzn635a13",
+    "from": "-anonymus",
+    "message": "hi",
+    "ink": "#2F5D9E",
+    "at": 1796671927859,
+    "tokenHash": "e54b31a1d5a5dc6b1c830a15f940813f4562aefb915499b612d3d1db93ef6a54"
+   }
+  ]
+ },
+ "whispers": [],
+ "lens": [],
+ "reactions": {}
+}

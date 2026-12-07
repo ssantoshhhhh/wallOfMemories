@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ListMusic, Pause, Play, SkipForward } from 'lucide-react'
 import { songs } from '../data/config'
 import { music, useMusic } from '../lib/music'
+import { mascot } from '../lib/mascot'
 
 export function MusicPlayer() {
   const { index, playing } = useMusic()
@@ -40,7 +41,7 @@ export function MusicPlayer() {
       </AnimatePresence>
 
       <div className="glass flex items-center gap-2 rounded-full p-1.5 pr-2">
-        <button onClick={music.toggle} className="relative h-10 w-10 shrink-0" aria-label={playing ? 'Pause music' : 'Play music'}>
+        <button onClick={() => { if (!playing) mascot.say('music'); music.toggle() }} className="relative h-10 w-10 shrink-0" aria-label={playing ? 'Pause music' : 'Play music'}>
           <span className={`vinyl absolute inset-0 rounded-full ${playing ? 'is-spinning' : ''}`} />
           <span className="absolute inset-0 grid place-items-center text-white">{playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}</span>
         </button>
@@ -76,7 +77,7 @@ export function MiniMusicButton() {
   const { playing } = useMusic()
   if (!songs.length) return null
   return (
-    <button onClick={music.toggle} className="glass relative grid h-11 w-11 place-items-center rounded-full sm:hidden" aria-label={playing ? 'Pause music' : 'Play music'}>
+    <button onClick={() => { if (!playing) mascot.say('music'); music.toggle() }} className="glass relative grid h-11 w-11 place-items-center rounded-full sm:hidden" aria-label={playing ? 'Pause music' : 'Play music'}>
       <span className={`vinyl absolute inset-[7px] rounded-full ${playing ? 'is-spinning' : ''}`} />
       <span className="relative text-white">{playing ? <Pause size={11} fill="currentColor" /> : <Play size={11} fill="currentColor" className="ml-px" />}</span>
     </button>

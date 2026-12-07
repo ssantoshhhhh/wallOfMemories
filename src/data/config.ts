@@ -1,10 +1,10 @@
 /**
  * ─────────────────────────────────────────────────────────────
  *  Everything about YOUR batch lives here.
- *  Swap names, photos, memories & songs — the whole app follows.
+ *  The class list & photos come from src/assets (see README).
  * ─────────────────────────────────────────────────────────────
  */
-import type { Song, Tag } from './types'
+import type { Song } from './types'
 
 export const site = {
   name: 'Memory Lane',
@@ -12,11 +12,6 @@ export const site = {
   college: 'Your College of Engineering',
   department: 'Computer Science · Section A',
   tagline: 'Four years, developed and pinned.',
-  /** first day of college & graduation day — drives the countdown + timeline */
-  start: '2023-08-14',
-  end: '2027-05-29',
-  /** the day everyone signs each other's shirts */
-  signatureDay: '2027-05-09',
 }
 
 export const songs: Song[] = [
@@ -24,14 +19,3 @@ export const songs: Song[] = [
   // Add your batch songs (mp3 / m4a URLs or files in /public/music):
   // { title: 'Our Song', artist: 'Someone', src: '/music/our-song.mp3' },
 ]
-
-export const tagMeta: Record<Tag, { emoji: string; color: string }> = {
-  Classroom: { emoji: '📚', color: '#7FA7C9' },
-  Fest: { emoji: '🎉', color: '#E2552F' },
-  Trip: { emoji: '🚌', color: '#8FAE8B' },
-  Hostel: { emoji: '🛏️', color: '#B48EAD' },
-  Sports: { emoji: '🏏', color: '#F2B544' },
-  Hackathon: { emoji: '💻', color: '#5E81AC' },
-  Candid: { emoji: '📸', color: '#E79BA6' },
-  Farewell: { emoji: '🎓', color: '#C9A227' },
-}

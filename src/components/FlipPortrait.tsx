@@ -5,6 +5,8 @@ import type { Member } from '../data/types'
 import { childhoodFocus, DEFAULT_FOCUS } from '../data/childhood'
 import { firstName } from '../lib/util'
 import { Avatar } from './Avatar'
+import { mascot } from '../lib/mascot'
+import { confettiFrom } from '../lib/confetti'
 
 /** Frame is drawn in a 100 × 114 coordinate space (same ratio as every portrait). */
 const FW = 100
@@ -35,7 +37,16 @@ export function FlipPortrait({ member }: { member: Member }) {
     <div>
       <button
         type="button"
-        onClick={() => setFlipped((f) => !f)}
+        onClick={(e) => {
+          const el = e.currentTarget
+          if (!flipped) {
+            setTimeout(() => {
+              confettiFrom(el, { count: 34, spread: 0.7 })
+              mascot.say('kid')
+            }, 650)
+          }
+          setFlipped((f) => !f)
+        }}
         className="relative block w-full [perspective:1200px]"
         aria-label={flipped ? `Show ${name} now` : `Show ${name} as a kid`}
         aria-pressed={flipped}
