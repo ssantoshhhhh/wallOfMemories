@@ -4,7 +4,8 @@
   "short": "Tarun"
  },
  "23B91A0702": {
-  "childhood": 1.4006
+  "childhood": 1.4006,
+  "photo": true
  },
  "23B91A0703": {
   "childhood": 1.5898,
@@ -19,8 +20,12 @@
   "photo": true
  },
  "23B91A0706": {
+  "childhood": 0.511,
   "photo": true,
   "short": "Saivikas"
+ },
+ "23B91A0707": {
+  "photo": true
  },
  "23B91A0708": {
   "photo": true
@@ -31,7 +36,8 @@
   "short": "Suneetha"
  },
  "23B91A0710": {
-  "childhood": 0.81
+  "childhood": 0.81,
+  "photo": true
  },
  "23B91A0711": {
   "photo": true,
@@ -41,11 +47,15 @@
   "photo": true
  },
  "23B91A0713": {
+  "childhood": 0.341,
   "photo": true,
   "short": "Kalyani"
  },
  "23B91A0714": {
   "childhood": 0.575,
+  "photo": true
+ },
+ "23B91A0715": {
   "photo": true
  },
  "23B91A0716": {
@@ -129,6 +139,7 @@
   "photo": true
  },
  "23B91A0734": {
+  "childhood": 1.1792,
   "photo": true,
   "short": "Puneeth"
  },
@@ -136,6 +147,9 @@
   "childhood": 0.6,
   "photo": true,
   "short": "Mohith"
+ },
+ "23B91A0736": {
+  "photo": true
  },
  "23B91A0737": {
   "photo": true
@@ -171,7 +185,8 @@
   "photo": true
  },
  "23B91A0746": {
-  "childhood": 1.3333
+  "childhood": 1.3333,
+  "photo": true
  },
  "23B91A0747": {
   "childhood": 0.75,
@@ -258,6 +273,9 @@
   "short": "Vasavi"
  },
  "24B95A0710": {
+  "photo": true
+ },
+ "24B95A0711": {
   "photo": true
  },
  "24B95A0712": {

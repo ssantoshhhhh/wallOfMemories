@@ -60,7 +60,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
                   animate={developed ? { scale: [1, 1.12, 1] } : { scale: 1 }}
                   transition={{ duration: 0.45, ease: [0.34, 1.56, 0.64, 1] }}
                 >
-                  {face && <img src={face.thumb} alt="" className="h-full w-full object-cover object-[50%_28%]" />}
+                  {face && <img src={face.thumb} alt="" className="h-full w-full object-cover object-[50%_28%]" style={{ objectPosition: face.focus }} />}
                   {developed && <span key="flash" className="lens-flash absolute inset-0 bg-white" />}
                 </motion.div>
                 <div className="mt-1 truncate font-mono text-[9px] uppercase tracking-wider text-white/45" style={{ maxWidth: 'min(19vw, 140px)' }}>

@@ -44,7 +44,10 @@ export function Avatar({ member, className = '', full = false, develop = !full }
         decoding="async"
         onLoad={develop ? reveal : undefined}
         onError={() => setFailed(true)}
-        style={full && member.thumb ? { backgroundImage: `url(${member.thumb})`, backgroundSize: 'cover', backgroundPosition: '50% 28%' } : undefined}
+        style={{
+          objectPosition: member.focus,
+          ...(full && member.thumb ? { backgroundImage: `url(${member.thumb})`, backgroundSize: 'cover', backgroundPosition: member.focus ?? '50% 28%' } : null),
+        }}
       />
     )
   }

@@ -16,14 +16,14 @@ const TITLE_DUR = 2600
  * Full-screen story mode. The clock runs in a rAF loop that writes progress bars
  * straight to the DOM; React only renders when the slide changes.
  */
-type Slide = { id: string; image: string; title: string; kicker: string; caption?: string; year: number; portrait?: boolean }
+type Slide = { id: string; image: string; title: string; kicker: string; caption?: string; year: number; portrait?: boolean; focus?: string }
 
 export function Replay() {
   const [origin] = useState(() => ({ ...lastPointer }))
   // a roll call of everyone's portrait
   const memories = useMemo<Slide[]>(() => {
     const faces = members.filter((m) => m.photo)
-    return faces.map((m) => ({ id: m.id, image: m.photo!, title: m.nickname ?? firstName(m.name), kicker: m.regd ?? '', caption: m.name, year: 1, portrait: true }))
+    return faces.map((m) => ({ id: m.id, image: m.photo!, title: m.nickname ?? firstName(m.name), kicker: m.regd ?? '', caption: m.name, year: 1, portrait: true, focus: m.focus }))
   }, [])
   const isRollCall = true
   const { playing: musicOn } = useMusic()
@@ -127,7 +127,7 @@ export function Replay() {
               alt={m.title}
               decoding="async"
               className={`kenburns-${i % 4} absolute inset-0 h-full w-full ${m.portrait ? 'object-cover object-[50%_28%]' : 'object-cover sm:object-contain'}`}
-              style={{ animationPlayState: paused ? 'paused' : 'running' }}
+              style={{ animationPlayState: paused ? 'paused' : 'running', objectPosition: m.portrait ? m.focus : undefined }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40" />
           </motion.div>

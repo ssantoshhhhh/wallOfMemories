@@ -8,6 +8,8 @@ export interface Member {
   photo?: string
   /** small version for grids & the wall */
   thumb?: string
+  /** CSS object-position for cropping the portrait (default '50% 28%') */
+  focus?: string
   /** optional childhood photo (aspect = width / height) */
   childhood?: { src: string; aspect: number }
 }

@@ -88,10 +88,12 @@ for f, cands in pending:
     else:
         ambiguous.append((f, cands))
 
-# 2. de-duplicate: one portrait per student (prefer the file named by registration number)
+# 2. de-duplicate: one portrait per student (prefer the file named by registration number,
+#    then the most recently added one, so re-uploading a better photo replaces the old one)
 chosen, dupes = {}, []
+mtime = lambda f: os.path.getmtime(os.path.join(ASSETS, 'Images', f))
 for r, lst in matches.items():
-    lst.sort(key=lambda x: x[0] != 'regd')
+    lst.sort(key=lambda x: (x[0] != 'regd', -mtime(x[1])))
     chosen[r] = lst[0][1]
     dupes += [(r, f) for _, f in lst[1:]]
 

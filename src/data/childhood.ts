@@ -56,4 +56,7 @@ export const childhoodFocus: Record<string, Focus> = {
   '24B95A0705': { cx: 0.597, cy: 0.382, head: 0.311, top: 0.123, tilt: -2 },
   '24B95A0707': { cx: 0.521, cy: 0.166, head: 0.295, top: 0.045, tilt: -1 },
   '24B95A0709': { cx: 0.581, cy: 0.249, head: 0.233, top: 0.081, tilt: 4 },
+  '23B91A0706': { cx: 0.447, cy: 0.154, head: 0.353, top: 0.042, tilt: 6 },
+  '23B91A0713': { cx: 0.511, cy: 0.308, head: 0.387, top: 0.226, tilt: -1 },
+  '23B91A0734': { cx: 0.512, cy: 0.487, head: 0.36, top: 0.222, tilt: 1 },
 }

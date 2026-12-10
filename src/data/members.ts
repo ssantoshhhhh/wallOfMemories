@@ -1,6 +1,7 @@
 import type { Member } from './types'
 import roster from '../assets/names.json'
 import photos from './photos.json'
+import { nicknames, photoFocus } from './overrides'
 
 /**
  * The class, straight from src/assets/names.json.
@@ -26,7 +27,8 @@ export const members: Member[] = (roster as { name: string; regd_number: string 
       id: regd.toLowerCase(),
       regd,
       name: titleCase(r.name),
-      nickname: has.short,
+      nickname: nicknames[regd] ?? has.short,
+      focus: photoFocus[regd],
       photo: has.photo ? `/people/${regd}.jpg` : undefined,
       thumb: has.photo ? `/people/thumb/${regd}.jpg` : undefined,
       childhood: has.childhood ? { src: `/people/childhood/${regd}.jpg`, aspect: has.childhood } : undefined,
