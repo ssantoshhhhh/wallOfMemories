@@ -48,7 +48,7 @@ export const childhoodFocus: Record<string, Focus> = {
   '23B91A0749': { cx: 0.453, cy: 0.296, head: 0.509, top: 0.074, tilt: -2 },
   '23B91A0750': { cx: 0.425, cy: 0.412, head: 0.185, top: 0.348, tilt: -4 },
   '23B91A0751': { cx: 0.462, cy: 0.351, head: 0.291, top: 0, tilt: -7 },
-  '23B91A0753': { cx: 0.644, cy: 0.175, head: 0.538, top: 0.049, tilt: 2 },
+  '23B91A0752': { cx: 0.644, cy: 0.175, head: 0.538, top: 0.049, tilt: 2 },
   '23B91A0755': { cx: 0.49, cy: 0.263, head: 0.235, top: 0.153, tilt: -3 },
   '23B91A0757': { cx: 0.506, cy: 0.405, head: 0.323, top: 0.204, tilt: 3 },
   '23B91A0758': { cx: 0.478, cy: 0.225, head: 0.254, top: 0.108 },
@@ -59,4 +59,5 @@ export const childhoodFocus: Record<string, Focus> = {
   '23B91A0706': { cx: 0.447, cy: 0.154, head: 0.353, top: 0.042, tilt: 6 },
   '23B91A0713': { cx: 0.511, cy: 0.308, head: 0.387, top: 0.226, tilt: -1 },
   '23B91A0734': { cx: 0.512, cy: 0.487, head: 0.36, top: 0.222, tilt: 1 },
+  '23B91A0711': { cx: 0.563, cy: 0.141, head: 0.342, top: 0.032, tilt: -2 },
 }

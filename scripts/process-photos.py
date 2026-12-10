@@ -141,6 +141,16 @@ for f in files('childhoodImages'):
 
 json.dump(manifest, open(os.path.join(ROOT, 'src', 'data', 'photos.json'), 'w'), indent=1, sort_keys=True)
 
+# drop exported copies whose source photo was renamed or removed, so stale pictures can't linger
+removed = []
+for sub, key in (('', 'photo'), ('thumb', 'photo'), ('childhood', 'childhood')):
+    d = os.path.join(OUT, sub)
+    for f in os.listdir(d) if os.path.isdir(d) else []:
+        r = os.path.splitext(f)[0]
+        if f.endswith('.jpg') and not manifest.get(r, {}).get(key):
+            os.remove(os.path.join(d, f))
+            removed.append(os.path.join(sub, f))
+
 # 5. report
 print(f'students: {len(by_regd)}  with portrait: {sum(1 for v in manifest.values() if v.get("photo"))}  '
       f'with childhood photo: {sum(1 for v in manifest.values() if v.get("childhood"))}')
@@ -154,5 +164,7 @@ for f, c in ambiguous:
     print(f'AMBIGUOUS {f}: {c}')
 for f in unmatched:
     print(f'UNMATCHED {f}')
+if removed:
+    print('removed stale exports:', ', '.join(removed))
 missing = sorted(set(by_regd) - {r for r, v in manifest.items() if v.get('photo')})
 print(f'no portrait yet ({len(missing)}):', ', '.join(f'{r} {by_regd[r]["name"].title()}' for r in missing))

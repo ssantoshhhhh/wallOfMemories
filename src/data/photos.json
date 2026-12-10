@@ -40,6 +40,7 @@
   "photo": true
  },
  "23B91A0711": {
+  "childhood": 0.513,
   "photo": true,
   "short": "Rajesh"
  },
@@ -210,10 +211,10 @@
   "photo": true
  },
  "23B91A0752": {
+  "childhood": 0.375,
   "photo": true
  },
  "23B91A0753": {
-  "childhood": 0.375,
   "photo": true,
   "short": "Lokesh"
  },
