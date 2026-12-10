@@ -12,19 +12,37 @@ const PALETTES = [
   ['#E7E3EE', '#6E6190'],
 ]
 
-/** Generated portrait used until a real photo is added. */
-export function Avatar({ member, className = '', full = false }: { member: Member; className?: string; full?: boolean }) {
+/** already in the cache when it mounts (e.g. a card that re-enters the wall): show it at once */
+function markIfReady(img: HTMLImageElement | null) {
+  if (img && img.complete && img.naturalWidth) img.dataset.ready = ''
+}
+
+/** decode off the main thread first, so the reveal never starts on a janky frame */
+function reveal(e: React.SyntheticEvent<HTMLImageElement>) {
+  const img = e.currentTarget
+  if ('ready' in img.dataset) return
+  const show = () => requestAnimationFrame(() => (img.dataset.ready = ''))
+  img.decode().then(show, show)
+}
+
+/**
+ * A member's photo. With `develop` (default on for cards) it fades up and settles from a
+ * slight zoom once it has loaded, like a print developing. Falls back to initials.
+ */
+export function Avatar({ member, className = '', full = false, develop = !full }: { member: Member; className?: string; full?: boolean; develop?: boolean }) {
   const [failed, setFailed] = useState(false)
   const src = full ? member.photo : member.thumb ?? member.photo
   if (src && !failed) {
     return (
       <img
+        ref={develop ? markIfReady : undefined}
         src={src}
         alt={member.name}
-        className={`h-full w-full object-cover object-[50%_28%] ${className}`}
+        className={`h-full w-full object-cover object-[50%_28%] ${develop ? 'develop' : ''} ${className}`}
         draggable={false}
         loading="lazy"
         decoding="async"
+        onLoad={develop ? reveal : undefined}
         onError={() => setFailed(true)}
         style={full && member.thumb ? { backgroundImage: `url(${member.thumb})`, backgroundSize: 'cover', backgroundPosition: '50% 28%' } : undefined}
       />

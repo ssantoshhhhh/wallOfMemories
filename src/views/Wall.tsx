@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Dices, Home, Layers, Minus, Plus } from 'lucide-react'
+import { Home } from 'lucide-react'
 import { members } from '../data/members'
 import { site } from '../data/config'
 import { actions, getState, useStore } from '../lib/store'
@@ -8,13 +8,37 @@ import { PortraitCard } from '../components/cards'
 import { hashString, mulberry32 } from '../lib/random'
 import { mascot } from '../lib/mascot'
 import { flight } from '../lib/transition'
+import { StickerArt } from '../components/Stickers'
+import { firstName } from '../lib/util'
+
+type Offsets = Record<string, { x: number; y: number }>
+const STICKER_KEY = 'ml-stickers'
+function loadStickers(): Offsets {
+  try {
+    return JSON.parse(localStorage.getItem(STICKER_KEY) ?? '{}') as Offsets
+  } catch {
+    return {}
+  }
+}
+function saveStickers(o: Offsets) {
+  try {
+    localStorage.setItem(STICKER_KEY, JSON.stringify(o))
+  } catch {
+    /* storage blocked: stickers just won't be remembered */
+  }
+}
 
 type Cam = { x: number; y: number; z: number }
 const MIN_Z = 0.35
 const MAX_Z = 2.2
 const BUCKET = 480
+/** dot-grid spacing at 100% zoom, and how far the dot layer overhangs the viewport (see .wall-dots) */
+const DOT = 28
+const DOT_PAD = 72
 /** iOS-like momentum: velocity decays with this time constant (ms) */
 const FRICTION_MS = 325
+/** wheel glide: time constant of the ease toward the scrolled-to position (ms) */
+const WHEEL_TAU = 130
 const clampZ = (z: number) => Math.min(MAX_Z, Math.max(MIN_Z, z))
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4)
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
@@ -31,8 +55,9 @@ export function Wall() {
 
   const rootRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
-  const zoomLabel = useRef<HTMLButtonElement>(null)
   const hintRef = useRef<HTMLDivElement>(null)
+  const dotsRef = useRef<HTMLDivElement>(null)
+  const dotSize = useRef(0)
   const cam = useRef<Cam>({ x: 0, y: 0, z: 1 })
   const anim = useRef<number | null>(null)
   const frame = useRef<number | null>(null)
@@ -47,7 +72,18 @@ export function Wall() {
     if (!root || !world) return
     const { x, y, z } = cam.current
     world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${z})`
-    if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(z * 100)}%`
+    // the dot grid pans with the wall (transform only); its spacing follows the zoom
+    const dots = dotsRef.current
+    if (dots) {
+      const g = DOT * z
+      if (Math.abs(g - dotSize.current) > 0.01) {
+        dotSize.current = g
+        dots.style.backgroundSize = `${g}px ${g}px`
+      }
+      const ox = (((x + DOT_PAD) % g) + g) % g - g
+      const oy = (((y + DOT_PAD) % g) + g) % g - g
+      dots.style.transform = `translate3d(${ox.toFixed(2)}px, ${oy.toFixed(2)}px, 0)`
+    }
     const vw = root.clientWidth
     const vh = root.clientHeight
     const b: [number, number, number, number] = [
@@ -72,9 +108,18 @@ export function Wall() {
     })
   }, [apply])
 
+  /* wheel / trackpad input eases toward a target instead of jumping (Lenis-style glide) */
+  const wheelTo = useRef<Cam | null>(null)
+  const wheelRaf = useRef(0)
+  const stopWheel = () => {
+    cancelAnimationFrame(wheelRaf.current)
+    wheelRaf.current = 0
+    wheelTo.current = null
+  }
   const stop = () => {
     if (anim.current) cancelAnimationFrame(anim.current)
     anim.current = null
+    stopWheel()
   }
 
   const explored = useRef(false)
@@ -193,32 +238,71 @@ export function Wall() {
     [schedule, animateTo],
   )
 
-  /* ───── wheel: pan; ctrl/⌘ + wheel or trackpad pinch: zoom ───── */
+  /* ───── wheel: pan; ctrl/⌘ + wheel or trackpad pinch: zoom — both glide to a stop ───── */
   useEffect(() => {
     const root = rootRef.current!
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    let last = 0
+    const glide = (t: number) => {
+      const to = wheelTo.current
+      if (!to) return
+      const dt = Math.min(48, t - last)
+      last = t
+      const k = 1 - Math.exp(-dt / WHEEL_TAU)
+      const c = cam.current
+      c.x += (to.x - c.x) * k
+      c.y += (to.y - c.y) * k
+      c.z += (to.z - c.z) * k
+      const done = Math.abs(to.x - c.x) < 0.2 && Math.abs(to.y - c.y) < 0.2 && Math.abs(to.z - c.z) < 0.0005
+      if (done) cam.current = { ...to }
+      apply()
+      if (done) {
+        wheelTo.current = null
+        wheelRaf.current = 0
+      } else wheelRaf.current = requestAnimationFrame(glide)
+    }
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      stop()
+      // a running fly-to / fling stops, but an in-flight wheel glide just gets a new target
+      if (anim.current) cancelAnimationFrame(anim.current)
+      anim.current = null
       const r = root.getBoundingClientRect()
+      const to = wheelTo.current ?? { ...cam.current }
       if (e.ctrlKey || e.metaKey) {
-        zoomAt(Math.exp(-e.deltaY * 0.0085), e.clientX - r.left, e.clientY - r.top)
+        const px = e.clientX - r.left
+        const py = e.clientY - r.top
+        const nz = clampZ(to.z * Math.exp(-e.deltaY * 0.0085))
+        to.x = px - (px - to.x) * (nz / to.z)
+        to.y = py - (py - to.y) * (nz / to.z)
+        to.z = nz
       } else {
-        const k = e.deltaMode === 1 ? 32 : 1
-        cam.current.x -= e.deltaX * k
-        cam.current.y -= e.deltaY * k
+        const k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? root.clientHeight : 1
+        to.x -= e.deltaX * k
+        to.y -= e.deltaY * k
+      }
+      if (reduce.matches) {
+        cam.current = to
+        wheelTo.current = null
         schedule()
+      } else {
+        wheelTo.current = to
+        if (!wheelRaf.current) {
+          last = performance.now()
+          wheelRaf.current = requestAnimationFrame(glide)
+        }
       }
       hideHint()
     }
     root.addEventListener('wheel', onWheel, { passive: false })
     return () => root.removeEventListener('wheel', onWheel)
-  }, [schedule, zoomAt])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schedule, apply])
 
   /* ───── keyboard ───── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = getState()
-      if (s.modal || s.palette || s.view !== 'wall') return
+      if (s.modal || s.view !== 'wall') return
       if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return
       const step = 160
       const moves: Record<string, [number, number]> = {
@@ -253,42 +337,6 @@ export function Wall() {
     return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top }
   }
 
-  /* ───── hover: 3D tilt + glare that follow the mouse (one style write per frame) ───── */
-  const hoverEl = useRef<HTMLElement | null>(null)
-  const hoverPt = useRef({ x: 0, y: 0 })
-  const hoverRaf = useRef(0)
-  const clearHover = () => {
-    const el = hoverEl.current
-    if (el) {
-      el.classList.remove('is-tilting')
-      for (const k of ['--tx', '--ty', '--mx', '--my']) el.style.removeProperty(k)
-    }
-    hoverEl.current = null
-  }
-  const trackHover = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse') return
-    hoverPt.current = { x: e.clientX, y: e.clientY }
-    const el = (e.target as Element).closest<HTMLElement>('.wall-item[data-open]')
-    if (el !== hoverEl.current) {
-      clearHover()
-      hoverEl.current = el
-      if (el) setTimeout(() => hoverEl.current === el && el.classList.add('is-tilting'), 380)
-    }
-    if (!el || hoverRaf.current) return
-    hoverRaf.current = requestAnimationFrame(() => {
-      hoverRaf.current = 0
-      const h = hoverEl.current
-      if (!h) return
-      const r = h.getBoundingClientRect()
-      const x = (hoverPt.current.x - r.left) / r.width
-      const y = (hoverPt.current.y - r.top) / r.height
-      h.style.setProperty('--tx', `${((x - 0.5) * 14).toFixed(2)}deg`)
-      h.style.setProperty('--ty', `${(-(y - 0.5) * 14).toFixed(2)}deg`)
-      h.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`)
-      h.style.setProperty('--my', `${(y * 100).toFixed(1)}%`)
-    })
-  }
-
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
     stop()
@@ -305,11 +353,7 @@ export function Wall() {
 
   const onPointerMove = (e: React.PointerEvent) => {
     const prev = ptrs.current.get(e.pointerId)
-    if (!prev) {
-      trackHover(e)
-      return
-    }
-    if (hoverEl.current && drag.current.moved > 8) clearHover()
+    if (!prev) return
     const dx = e.clientX - prev.x
     const dy = e.clientY - prev.y
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -401,7 +445,6 @@ export function Wall() {
   const openTarget = (target: string, el?: Element) => {
     const [kind, id] = target.split(':')
     if (kind === 'person') {
-      clearHover()
       flight.begin(id, el ?? null)
       actions.open({ kind: 'person', id })
     }
@@ -486,7 +529,7 @@ export function Wall() {
         <div
           key={key}
           data-open={p.item.kind === 'hero' ? undefined : `${p.item.kind}:${p.item.id}`}
-          data-cursor={p.item.kind === 'hero' ? undefined : 'View'}
+          data-cursor={p.item.kind === 'person' ? (p.item.member.nickname ?? firstName(p.item.member.name)) : undefined}
           className={`wall-item absolute ${highlight === p.item.id ? 'is-highlight' : ''} ${p.item.kind === 'hero' ? 'is-hero' : ''}`}
           style={{
             transform: `translate3d(${px}px, ${py}px, 0)`,
@@ -506,6 +549,125 @@ export function Wall() {
     [rendered, highlight, pileOffsets],
   )
 
+  /* ───── stickers: drag them anywhere, tap one to make it wiggle. Positions are remembered. ───── */
+  const [moved, setMoved] = useState<Offsets>(loadStickers)
+  const visibleStickers = useMemo(() => {
+    const [bx0, by0, bx1, by1] = bucket
+    const x0 = (bx0 - 1) * BUCKET
+    const y0 = (by0 - 1) * BUCKET
+    const x1 = (bx1 + 2) * BUCKET
+    const y1 = (by1 + 2) * BUCKET
+    const out: { id: string; X: number; Y: number; w: number; h: number; rot: number; key: string }[] = []
+    for (let i = Math.floor(x0 / tile.W) - 1; i <= Math.floor(x1 / tile.W); i++) {
+      for (let j = Math.floor(y0 / tile.H) - 1; j <= Math.floor(y1 / tile.H); j++) {
+        for (const s of tile.stickers) {
+          const off = moved[s.id]
+          const X = s.x + i * tile.W + (off?.x ?? 0)
+          const Y = s.y + j * tile.H + (off?.y ?? 0)
+          if (X + s.w < x0 || X > x1 || Y + s.h < y0 || Y > y1) continue
+          out.push({ id: s.id, X, Y, w: s.w, h: s.h, rot: s.rot, key: `${s.id}:${i}:${j}` })
+        }
+      }
+    }
+    return out
+  }, [bucket, tile, moved])
+
+  const held = useRef<{ id: string; pid: number; el: HTMLElement; inner: HTMLElement; sx: number; sy: number; X: number; Y: number; lastX: number; dist: number } | null>(null)
+  const told = useRef(false)
+
+  const onStickerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (held.current) return
+    e.stopPropagation() // the wall must not pan
+    stop()
+    const el = e.currentTarget
+    el.setPointerCapture(e.pointerId)
+    held.current = {
+      id: el.dataset.sticker!,
+      pid: e.pointerId,
+      el,
+      inner: el.firstElementChild as HTMLElement,
+      sx: e.clientX,
+      sy: e.clientY,
+      X: Number(el.dataset.x),
+      Y: Number(el.dataset.y),
+      lastX: e.clientX,
+      dist: 0,
+    }
+    el.classList.add('is-held')
+  }
+  const onStickerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const h = held.current
+    if (!h || e.pointerId !== h.pid) return
+    e.stopPropagation()
+    h.dist = Math.max(h.dist, Math.hypot(e.clientX - h.sx, e.clientY - h.sy))
+    if (h.dist < 5) return
+    const z = cam.current.z
+    h.el.style.transform = `translate3d(${h.X + (e.clientX - h.sx) / z}px, ${h.Y + (e.clientY - h.sy) / z}px, 0)`
+    // lean into the direction it's being dragged
+    const lean = Math.max(-12, Math.min(12, (e.clientX - h.lastX) * 0.9))
+    h.lastX = e.clientX
+    h.inner.style.setProperty('--lean', `${lean.toFixed(1)}deg`)
+  }
+  const onStickerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const h = held.current
+    if (!h || e.pointerId !== h.pid) return
+    e.stopPropagation()
+    held.current = null
+    h.el.classList.remove('is-held')
+    h.inner.style.removeProperty('--lean')
+    const replay = (cls: string) => {
+      h.inner.classList.remove('wiggle', 'drop')
+      void h.inner.offsetWidth
+      h.inner.classList.add(cls)
+    }
+    if (h.dist < 5) {
+      replay('wiggle')
+      if (Math.random() < 0.3) mascot.say('sticker')
+      return
+    }
+    replay('drop')
+    const z = cam.current.z
+    const dx = (e.clientX - h.sx) / z
+    const dy = (e.clientY - h.sy) / z
+    setMoved((m) => {
+      const prev = m[h.id] ?? { x: 0, y: 0 }
+      const next = { ...m, [h.id]: { x: prev.x + dx, y: prev.y + dy } }
+      saveStickers(next)
+      return next
+    })
+    if (!told.current) {
+      told.current = true
+      mascot.say('sticker')
+    }
+  }
+
+  const stickers = useMemo(
+    () =>
+      visibleStickers.map((s) => (
+        <div
+          key={s.key}
+          data-sticker={s.id}
+          data-x={s.X}
+          data-y={s.Y}
+          data-cursor="drag me"
+          className="sticker absolute left-0 top-0"
+          style={{ transform: `translate3d(${s.X}px, ${s.Y}px, 0)`, width: s.w, height: s.h }}
+          onPointerDown={onStickerDown}
+          onPointerMove={onStickerMove}
+          onPointerUp={onStickerUp}
+          onPointerCancel={onStickerUp}
+        >
+          <div className="sticker-inner" style={{ ['--rot' as string]: `${s.rot.toFixed(1)}deg` }}>
+            <StickerArt id={s.id} />
+          </div>
+        </div>
+      )),
+    // handlers only touch refs + setState, so they never go stale
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visibleStickers],
+  )
+
   return (
     <div
       ref={rootRef}
@@ -514,49 +676,34 @@ export function Wall() {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onPointerLeave={clearHover}
       role="application"
       aria-label="Memory wall. Drag to explore, arrow keys to move, plus and minus to zoom."
     >
+      <div ref={dotsRef} className="wall-dots" aria-hidden />
       <div ref={worldRef} className="wall-world absolute left-0 top-0 origin-top-left">
         {items}
+        {stickers}
       </div>
 
       {/* hint */}
-      <div ref={hintRef} className="pointer-events-none absolute left-1/2 top-[76px] -translate-x-1/2 transition-opacity duration-500 sm:bottom-8 sm:top-auto">
+      <div ref={hintRef} className="pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 transition-opacity duration-500" style={{ marginTop: 'env(safe-area-inset-top)' }}>
         <div className="chip whitespace-nowrap px-4 py-2 text-[13px]">
           Drag to explore<span className="hidden sm:inline"> · ⌘-scroll to zoom</span>
           <span className="sm:hidden"> · pinch to zoom</span>
         </div>
       </div>
 
-      {/* controls */}
-      <div className="absolute bottom-[96px] right-4 flex flex-col items-end gap-2 sm:bottom-6 sm:right-6" onPointerDown={(e) => e.stopPropagation()}>
-        <button className={`ctrl-btn ${stacked ? '!bg-ink !text-paper' : ''}`} onClick={() => actions.toggleStack()} title={stacked ? 'Spread out (S)' : 'Make a pile (S)'} aria-label={stacked ? 'Spread the photos out' : 'Stack the photos into a pile'} aria-pressed={stacked}>
-          <Layers size={17} />
-        </button>
-        <button className="ctrl-btn" onClick={shuffleJump} title="Random memory (R)" aria-label="Fly to a random memory">
-          <Dices size={17} />
-        </button>
-        <button className="ctrl-btn sm:!hidden" onClick={() => home()} aria-label="Back to start">
-          <Home size={17} />
-        </button>
-        <div className="ctrl-group !hidden sm:!flex">
-          <button className="ctrl-btn-flat" onClick={() => zoomAt(1 / 1.25, undefined, undefined, 320)} aria-label="Zoom out">
-            <Minus size={16} />
-          </button>
-          <button ref={zoomLabel} className="w-12 text-center font-mono text-[11px] tabular-nums text-ink-soft" onClick={() => home()} title="Reset (0)">
-            100%
-          </button>
-          <button className="ctrl-btn-flat" onClick={() => zoomAt(1.25, undefined, undefined, 320)} aria-label="Zoom in">
-            <Plus size={16} />
-          </button>
-          <span className="mx-0.5 h-5 w-px bg-line" />
-          <button className="ctrl-btn-flat" onClick={() => home()} aria-label="Back to start" title="Back to start (0)">
-            <Home size={16} />
-          </button>
-        </div>
-      </div>
+      {/* the one control the infinite wall really needs: a way back */}
+      <button
+        className="ctrl-btn absolute bottom-4 right-4 sm:bottom-6 sm:right-6"
+        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => home()}
+        aria-label="Back to start"
+        title="Back to start"
+      >
+        <Home size={17} />
+      </button>
     </div>
   )
 }

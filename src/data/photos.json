@@ -3,11 +3,16 @@
   "photo": true,
   "short": "Tarun"
  },
+ "23B91A0702": {
+  "childhood": 1.4006
+ },
  "23B91A0703": {
+  "childhood": 1.5898,
   "photo": true,
   "short": "Jnanendra"
  },
  "23B91A0704": {
+  "childhood": 0.75,
   "photo": true
  },
  "23B91A0705": {
@@ -17,9 +22,16 @@
   "photo": true,
   "short": "Saivikas"
  },
+ "23B91A0708": {
+  "photo": true
+ },
  "23B91A0709": {
+  "childhood": 0.475,
   "photo": true,
   "short": "Suneetha"
+ },
+ "23B91A0710": {
+  "childhood": 0.81
  },
  "23B91A0711": {
   "photo": true,
@@ -33,17 +45,21 @@
   "short": "Kalyani"
  },
  "23B91A0714": {
+  "childhood": 0.575,
   "photo": true
  },
  "23B91A0716": {
+  "childhood": 1.3333,
   "photo": true,
   "short": "Jasmine"
  },
  "23B91A0717": {
+  "childhood": 0.448,
   "photo": true,
   "short": "Navyasri"
  },
  "23B91A0718": {
+  "childhood": 0.356,
   "photo": true,
   "short": "Bhanu"
  },
@@ -52,10 +68,12 @@
   "short": "Gunadeep"
  },
  "23B91A0720": {
+  "childhood": 0.296,
   "photo": true,
   "short": "Vijaya"
  },
  "23B91A0721": {
+  "childhood": 0.809,
   "photo": true,
   "short": "Sudha"
  },
@@ -64,15 +82,20 @@
   "photo": true,
   "short": "Prasanna"
  },
+ "23B91A0723": {
+  "childhood": 0.943
+ },
  "23B91A0724": {
   "photo": true,
   "short": "Vyshnavi"
  },
  "23B91A0725": {
+  "childhood": 0.75,
   "photo": true,
   "short": "Yeswanth"
  },
  "23B91A0726": {
+  "childhood": 0.75,
   "photo": true,
   "short": "Vaishnavi"
  },
@@ -80,6 +103,7 @@
   "photo": true
  },
  "23B91A0728": {
+  "childhood": 0.817,
   "photo": true,
   "short": "Vasavi"
  },
@@ -88,14 +112,17 @@
   "short": "Harsha"
  },
  "23B91A0730": {
+  "childhood": 0.75,
   "photo": true,
   "short": "Mahitanjali"
  },
  "23B91A0731": {
+  "childhood": 0.562,
   "photo": true,
   "short": "Loukyatha"
  },
  "23B91A0732": {
+  "childhood": 0.298,
   "photo": true
  },
  "23B91A0733": {
@@ -106,6 +133,7 @@
   "short": "Puneeth"
  },
  "23B91A0735": {
+  "childhood": 0.6,
   "photo": true,
   "short": "Mohith"
  },
@@ -121,6 +149,7 @@
   "photo": true
  },
  "23B91A0740": {
+  "childhood": 0.803,
   "photo": true
  },
  "23B91A0741": {
@@ -141,26 +170,35 @@
   "childhood": 1.3333,
   "photo": true
  },
+ "23B91A0746": {
+  "childhood": 1.3333
+ },
  "23B91A0747": {
+  "childhood": 0.75,
   "photo": true,
   "short": "Divya"
  },
  "23B91A0748": {
+  "childhood": 0.684,
   "photo": true
  },
  "23B91A0749": {
+  "childhood": 0.7,
   "photo": true
  },
  "23B91A0750": {
+  "childhood": 0.562,
   "photo": true
  },
  "23B91A0751": {
+  "childhood": 2.1978,
   "photo": true
  },
  "23B91A0752": {
   "photo": true
  },
  "23B91A0753": {
+  "childhood": 0.375,
   "photo": true,
   "short": "Lokesh"
  },
@@ -169,18 +207,22 @@
   "short": "Harsha"
  },
  "23B91A0755": {
+  "childhood": 0.756,
   "photo": true
  },
  "23B91A0756": {
   "photo": true
  },
  "23B91A0757": {
+  "childhood": 1.0,
   "photo": true
  },
  "23B91A0758": {
+  "childhood": 0.736,
   "photo": true
  },
  "24B95A0701": {
+  "childhood": 0.447,
   "photo": true,
   "short": "Manogna"
  },
@@ -195,6 +237,7 @@
   "photo": true
  },
  "24B95A0705": {
+  "childhood": 1.3333,
   "photo": true,
   "short": "Prabhas"
  },
@@ -203,12 +246,14 @@
   "short": "Navadeep"
  },
  "24B95A0707": {
+  "childhood": 0.657,
   "photo": true
  },
  "24B95A0708": {
   "photo": true
  },
  "24B95A0709": {
+  "childhood": 1.1601,
   "photo": true,
   "short": "Vasavi"
  },

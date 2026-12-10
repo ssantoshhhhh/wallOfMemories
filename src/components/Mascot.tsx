@@ -25,7 +25,6 @@ export function Mascot() {
   const rootRef = useRef<HTMLButtonElement>(null)
   const eyesRef = useRef<SVGGElement>(null)
   const [bubble, setBubble] = useState<string[] | null>(null)
-  const [typed, setTyped] = useState(0)
   const [blink, setBlink] = useState(false)
   const [wink, setWink] = useState(false)
   const [flash, setFlash] = useState(false)
@@ -38,22 +37,12 @@ export function Mascot() {
       return
     }
     setBubble(text)
-    setTyped(reduce ? 999 : 0)
     play(gesture)
     if (sleeping) return
     const t = setTimeout(() => setBubble(null), 2800 + text.join(' ').length * 45)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce])
-
-  // typewriter
-  useEffect(() => {
-    if (!bubble) return
-    const total = bubble.join('').length
-    if (typed >= total) return
-    const t = setTimeout(() => setTyped((n) => n + 1), 28)
-    return () => clearTimeout(t)
-  }, [bubble, typed])
 
   const play = (g: Gesture | null) => {
     if (reduce || !g) return
@@ -129,9 +118,9 @@ export function Mascot() {
         eyes.setAttribute('transform', `translate(${((dx / d) * 2.2 * k).toFixed(2)} ${((dy / d) * 1.8 * k).toFixed(2)})`)
       })
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointermove', onMove, { passive: true, capture: true })
     return () => {
-      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointermove', onMove, true)
       cancelAnimationFrame(raf)
     }
   }, [])
@@ -155,10 +144,10 @@ export function Mascot() {
       }
     }, 4000)
     const evs = ['pointerdown', 'keydown', 'wheel'] as const
-    evs.forEach((e) => window.addEventListener(e, active, { passive: true }))
+    evs.forEach((e) => window.addEventListener(e, active, { passive: true, capture: true }))
     return () => {
       clearInterval(tick)
-      evs.forEach((e) => window.removeEventListener(e, active))
+      evs.forEach((e) => window.removeEventListener(e, active, true))
     }
   }, [])
 
@@ -204,7 +193,7 @@ export function Mascot() {
   return (
     <>
       {flash && <div className="lens-flash pointer-events-none fixed inset-0 z-[110] bg-white" />}
-      <div className="fixed bottom-[92px] left-3 z-[45] sm:bottom-[92px] sm:left-6">
+      <div className="fixed bottom-[76px] left-3 z-[45] sm:bottom-6 sm:left-6" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
         <AnimatePresence>
           {bubble && (
             <motion.div
@@ -217,7 +206,7 @@ export function Mascot() {
               className="snap-bubble pointer-events-none absolute bottom-[46px] left-[58px] w-max max-w-[190px]"
               aria-live="polite"
             >
-              <Typed lines={bubble} n={typed} />
+              <Typed lines={bubble} instant={!!reduce} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -230,7 +219,7 @@ export function Mascot() {
           whileTap={{ scale: 0.9 }}
           className="relative block h-[64px] w-[64px] touch-manipulation"
           aria-label="Snap, the mascot. Tap me."
-          data-cursor="Poke"
+          data-cursor="poke"
           title="Tap me"
         >
           <div className={sleeping || reduce ? '' : 'snap-bob'}>
@@ -308,7 +297,15 @@ function Eye({ cx, scale }: { cx: number; scale: number }) {
   )
 }
 
-function Typed({ lines, n }: { lines: string[]; n: number }) {
+/** typewriter: owns its own counter so only the bubble text re-renders, never Snap's SVG */
+function Typed({ lines, instant }: { lines: string[]; instant: boolean }) {
+  const total = lines.join('').length
+  const [n, setN] = useState(instant ? total : 0)
+  useEffect(() => {
+    if (n >= total) return
+    const t = setTimeout(() => setN((k) => k + 2), 40)
+    return () => clearTimeout(t)
+  }, [n, total])
   let left = n
   return (
     <div className="font-hand text-[19px] leading-[1.1] text-ink">

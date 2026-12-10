@@ -15,7 +15,7 @@ export function Toast() {
     <div className="pointer-events-none fixed inset-x-0 top-20 z-[90] flex justify-center" aria-live="polite">
       <AnimatePresence>
         {shown && (
-          <motion.div key={shown.nonce} initial={{ y: -16, opacity: 0, scale: 0.95 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -10, opacity: 0 }} className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper shadow-xl">
+          <motion.div key={shown.nonce} initial={{ y: -16, opacity: 0, scale: 0.95 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -10, opacity: 0 }} className="rounded-full border-[1.5px] border-[color:var(--edge)] bg-ink px-4 py-2 text-sm font-medium text-paper shadow-[3px_3px_0_var(--accent)]">
             {shown.text}
           </motion.div>
         )}

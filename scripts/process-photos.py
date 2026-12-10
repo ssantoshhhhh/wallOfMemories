@@ -46,8 +46,10 @@ def score(r, words):
 def regd_for(filename):
     stem = os.path.splitext(filename)[0]
     m = REGD.search(stem)
-    if m:
+    if m and m.group(1).upper() in by_regd:
         return m.group(1).upper(), 'regd'
+    if m:
+        return None, 'regd'  # a registration number that isn't on the roster: report it, don't export it
     label = stem.split(' - ')[-1]
     words = [w for w in re.split(r'[^a-z]+', label.lower()) if w]
     ranked = sorted(((score(r, words), r) for r in by_regd), reverse=True)
@@ -121,12 +123,16 @@ for r, f in sorted(chosen.items()):
     short = preferred_name(r, f)
     if short:
         manifest[r]['short'] = short
+# childhood photos that were scanned sideways: degrees to turn them clockwise so the head is up
+ROTATE = {'23B91A0703': 270}
 for f in files('childhoodImages'):
     m = REGD.search(f)
     if m and m.group(1).upper() in by_regd:
         r = m.group(1).upper()
         dst = os.path.join(OUT, 'childhood', f'{r}.jpg')
         convert(os.path.join(ASSETS, 'childhoodImages', f), dst, 1000, 82)
+        if r in ROTATE:
+            subprocess.run(['sips', '-r', str(ROTATE[r]), dst], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         dims = subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', dst], capture_output=True, text=True).stdout
         w, h = (int(x) for x in re.findall(r'pixel(?:Width|Height): (\d+)', dims))
         manifest.setdefault(r, {})['childhood'] = round(w / h, 4)  # aspect ratio

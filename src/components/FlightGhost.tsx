@@ -30,7 +30,7 @@ export function FlightGhost() {
       onAnimationComplete={() => (opening ? flight.landed() : flight.done())}
     >
       <div className="photo h-full w-full">
-        <Avatar member={m} />
+        <Avatar member={m} develop={false} />
       </div>
     </motion.div>
   )

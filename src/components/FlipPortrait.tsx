@@ -58,7 +58,7 @@ export function FlipPortrait({ member, photoRef }: { member: Member; photoRef?: 
         className="relative block w-full [perspective:1200px]"
         aria-label={flipped ? `Show ${name} now` : `Show ${name} as a kid`}
         aria-pressed={flipped}
-        data-cursor={flipped ? 'Back' : 'Flip'}
+        data-cursor={flipped ? 'flip back' : 'flip me'}
       >
         <motion.div
           className="relative w-full [transform-style:preserve-3d]"

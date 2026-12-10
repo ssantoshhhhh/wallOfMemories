@@ -19,6 +19,7 @@ export type Context =
   | 'home'
   | 'kid'
   | 'tap'
+  | 'sticker'
   | 'view:people'
   | 'view:wall'
 
@@ -71,6 +72,12 @@ const LINES: Record<Context, Line[]> = {
   kid: [
     { text: ['Awww.', 'Tiny grad!'], gesture: 'happy' },
     { text: ['Look at', 'that face!'], gesture: 'celebrate' },
+  ],
+  sticker: [
+    { text: ['Sticky', 'situation.'], gesture: 'wink' },
+    { text: ['Peel. Stick.', 'Repeat.'], gesture: 'happy' },
+    { text: ['Ooh, put it', 'on someone.'], gesture: 'curious' },
+    { text: ['Interior', 'designer era.'], gesture: 'point' },
   ],
   tap: [
     { text: ['Click!', 'Got you.'], gesture: 'flash' },

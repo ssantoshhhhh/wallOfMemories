@@ -31,7 +31,7 @@ export function PersonSheet({ id }: { id: string }) {
 
   return (
     <Sheet onClose={close} label={p.name} className="max-w-2xl" morph={morph}>
-      <div className="max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[20px] bg-card sm:rounded-[20px]">
+      <div className="max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[20px] border-t-[1.5px] border-[color:var(--edge)] bg-card sm:rounded-[20px] sm:border-[1.5px] sm:shadow-[6px_6px_0_var(--hard)]">
         <div className="relative grid gap-6 p-6 pt-9 sm:grid-cols-[220px_1fr] sm:p-8">
           <div className="mx-auto w-[200px] sm:mx-0 sm:w-[220px]">
             <FlipPortrait member={p} photoRef={photoRef} />

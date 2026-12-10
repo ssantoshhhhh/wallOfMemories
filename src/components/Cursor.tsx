@@ -2,254 +2,181 @@ import { useEffect, useRef } from 'react'
 import { useMedia } from '../lib/motion'
 
 /**
- * Viewfinder cursor (mouse / trackpad only).
- *  • idle: four focus brackets around a dot, gliding after the pointer
- *  • over a card / button: the brackets spring out and lock onto its edges ("focus")
- *    with a tiny ● REC-style tag for labelled things ([data-cursor="View"])
- *  • click: brackets squeeze + shutter flash · dragging the wall: brackets tighten
- *  • buttons are gently magnetic
- * Springs run in one rAF loop that sleeps once everything has settled.
+ * "Multiplayer" pointer (mouse / trackpad only).
+ *  • a rounded pointer with a solid offset shadow, sitting exactly on the real pointer
+ *    (position is never smoothed, so it can't feel laggy)
+ *  • it leans a little in the direction you move, then settles
+ *  • over anything clickable it grows and turns accent; things with a [data-cursor] label
+ *    (people, stickers, Snap) pop a little name tag out beside it, like a teammate's cursor
+ *  • pressing squashes it; dragging the wall or a sticker turns it yellow
+ * Only `transform`/`opacity` are written, from one rAF loop that sleeps once settled.
  */
-const INTERACTIVE = 'button, a, [role="button"], label, summary, [data-cursor]'
-const MAGNETIC = 'button.btn-primary, button.btn-ghost, button.ctrl-btn, header button, nav button, [data-magnetic]'
-const IDLE = 26
-const DRAG = 16
-const MAX_LOCK = 520 // don't wrap huge things (e.g. the replay tap zones)
+const HOT = 'a, button, [role="button"], label, summary, select, [data-open], [data-cursor], input[type="range"], input[type="checkbox"]'
+const TEXT = 'input:not([type="range"]):not([type="checkbox"]), textarea, [contenteditable="true"]'
 
-type Mode = 'idle' | 'lock' | 'text' | 'drag'
+type State = 'idle' | 'hot' | 'drag' | 'text'
 
 export function Cursor() {
   const fine = useMedia('(hover: hover) and (pointer: fine)')
   const reduce = useMedia('(prefers-reduced-motion: reduce)')
-  const boxRef = useRef<HTMLDivElement>(null)
-  const dotRef = useRef<HTMLDivElement>(null)
+  const posRef = useRef<HTMLDivElement>(null)
+  const arrowRef = useRef<HTMLDivElement>(null)
   const tagRef = useRef<HTMLDivElement>(null)
-  const tagTextRef = useRef<HTMLSpanElement>(null)
-  const flashRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!fine) return
     const root = document.documentElement
-    root.classList.add('has-cursor')
-    const box = boxRef.current!
-    const dot = dotRef.current!
+    const pos = posRef.current!
+    const arrow = arrowRef.current!
     const tag = tagRef.current!
-    const tagText = tagTextRef.current!
-    const flash = flashRef.current!
+    root.classList.add('has-cursor')
 
-    const p = { x: innerWidth / 2, y: innerHeight / 2 }
-    // spring state for the bracket box: position + size
-    const s = { x: p.x - IDLE / 2, y: p.y - IDLE / 2, w: IDLE, h: IDLE, vx: 0, vy: 0, vw: 0, vh: 0 }
-    let squeeze = 1 // shutter squeeze while pressed (scaled about the box centre)
-    let mode: Mode = 'idle'
-    let target: Element | null = null // element the brackets lock onto
-    let pad = 8
+    let x = -100
+    let y = -100
+    let lastX = 0
+    let lean = 0
+    let leanTo = 0
+    let scale = 1
+    let state: State = 'idle'
+    let label = ''
     let down = false
-    let lastOver: Element | null = null
+    let downAt = { x: 0, y: 0 }
+    let maybeDrag = false
+    let shown = false
     let raf = 0
-    let magnet: { el: HTMLElement; x: number; y: number; tx: number; ty: number } | null = null
-    const releasing: { el: HTMLElement; x: number; y: number }[] = []
+    let lastMoveT = 0
 
-    const goal = () => {
-      if (mode === 'lock' && target?.isConnected) {
-        const r = target.getBoundingClientRect()
-        return { x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }
-      }
-      const size = mode === 'drag' ? DRAG : IDLE
-      return { x: p.x - size / 2, y: p.y - size / 2, w: size, h: size }
-    }
+    const scaleFor = () => (state === 'drag' ? 0.9 : down ? 0.82 : state === 'hot' ? 1.12 : 1)
 
-    const spring = (k: 'x' | 'y' | 'w' | 'h', to: number, stiff: number, damp: number) => {
-      const v = ('v' + k) as 'vx' | 'vy' | 'vw' | 'vh'
-      s[v] = (s[v] + (to - s[k]) * stiff) * damp
-      s[k] += s[v]
-      return Math.abs(to - s[k]) + Math.abs(s[v])
-    }
-
-    const loop = () => {
+    const loop = (t: number) => {
       raf = 0
-      const g = goal()
-      const locked = mode === 'lock'
-      // locking on feels like autofocus: a touch of overshoot. Idle tracking is smooth and tight.
-      const [k, d] = reduce ? [1, 0] : locked ? [0.2, 0.68] : [0.3, 0.58]
-      let rest = spring('x', g.x, k, d) + spring('y', g.y, k, d) + spring('w', g.w, k, d) + spring('h', g.h, k, d)
-      if (reduce) rest = 0
-      const sq = down ? 0.88 : 1
-      squeeze += (sq - squeeze) * (reduce ? 1 : 0.35)
-      rest += Math.abs(sq - squeeze)
-      // scale is part of the transform (after the translate) so it shrinks around the box centre
-      box.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) scale(${squeeze.toFixed(3)})`
-      box.style.width = `${s.w.toFixed(2)}px`
-      box.style.height = `${s.h.toFixed(2)}px`
-      dot.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`
-      tag.style.transform = `translate3d(${s.x.toFixed(2)}px, ${(s.y - 24).toFixed(2)}px, 0)`
-
-      if (magnet) {
-        magnet.x += (magnet.tx - magnet.x) * 0.22
-        magnet.y += (magnet.ty - magnet.y) * 0.22
-        magnet.el.style.translate = `${magnet.x.toFixed(2)}px ${magnet.y.toFixed(2)}px`
-        rest += Math.abs(magnet.tx - magnet.x) + Math.abs(magnet.ty - magnet.y)
-      }
-      for (let i = releasing.length - 1; i >= 0; i--) {
-        const m = releasing[i]
-        m.x *= 0.8
-        m.y *= 0.8
-        if (Math.abs(m.x) + Math.abs(m.y) < 0.1) {
-          m.el.style.translate = ''
-          releasing.splice(i, 1)
-        } else {
-          m.el.style.translate = `${m.x.toFixed(2)}px ${m.y.toFixed(2)}px`
-          rest += 1
-        }
-      }
-      // keep running while locked (the target may be lifting/tilting) or until everything settles
-      if (rest > 0.08 || (locked && target)) raf = requestAnimationFrame(loop)
+      if (t - lastMoveT > 70) leanTo = 0
+      lean += (leanTo - lean) * (reduce ? 1 : 0.24)
+      const s = scaleFor()
+      scale += (s - scale) * (reduce ? 1 : 0.3)
+      pos.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      arrow.style.transform = `rotate(${lean.toFixed(2)}deg) scale(${scale.toFixed(3)})`
+      if (Math.abs(leanTo - lean) > 0.05 || Math.abs(s - scale) > 0.002 || leanTo !== 0) raf = requestAnimationFrame(loop)
     }
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(loop)
     }
 
     const render = () => {
-      box.dataset.mode = mode
-      dot.dataset.mode = mode
-      box.dataset.down = String(down)
-      const label = mode === 'lock' ? (target as HTMLElement | null)?.dataset?.cursor : undefined
-      if (label) tagText.textContent = label
-      tag.dataset.show = String(!!label)
+      arrow.dataset.state = state
+      const showTag = !!label && state === 'hot' && !down
+      if (showTag && tag.textContent !== label) tag.textContent = label
+      tag.dataset.show = String(showTag)
+    }
+    const setState = (s: State, l = label) => {
+      if (s === state && l === label) return
+      state = s
+      label = l
+      render()
+      kick()
     }
 
-    const pick = (t: Element) => {
-      if (down && mode === 'drag') return
-      if (t.closest('input:not([type=checkbox]), textarea, [contenteditable]')) {
-        mode = 'text'
-        target = null
-        return
-      }
-      const hit = t.closest<HTMLElement>(INTERACTIVE)
-      if (!hit) {
-        mode = 'idle'
-        target = null
-        return
-      }
-      // lock onto the card's photo frame when there is one, else the element itself
-      const lockEl = hit.matches('[data-card]') ? (hit.querySelector('.frame') ?? hit) : hit
-      const r = lockEl.getBoundingClientRect()
-      if (r.width > MAX_LOCK || r.height > MAX_LOCK) {
-        mode = 'idle'
-        target = null
-        return
-      }
-      mode = 'lock'
-      target = lockEl
-      pad = hit.dataset.cursor ? 10 : 6
+    const classify = (el: Element | null): [State, string] => {
+      if (!el?.closest) return ['idle', '']
+      if (el.closest(TEXT)) return ['text', '']
+      const hot = el.closest<HTMLElement>(HOT)
+      if (!hot) return ['idle', '']
+      return ['hot', hot.closest<HTMLElement>('[data-cursor]')?.dataset.cursor ?? '']
+    }
+
+    const show = (on: boolean) => {
+      if (on === shown) return
+      shown = on
+      pos.style.opacity = on ? '1' : '0'
     }
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-      p.x = e.clientX
-      p.y = e.clientY
-      if (root.dataset.cursorHidden) delete root.dataset.cursorHidden
-      if (magnet && !reduce) {
-        const b = magnet.el.getBoundingClientRect()
-        magnet.tx = (p.x - (b.left + b.width / 2)) * 0.28
-        magnet.ty = (p.y - (b.top + b.height / 2)) * 0.32
+      if (e.pointerType !== 'mouse') {
+        show(false)
+        return
       }
+      x = e.clientX
+      y = e.clientY
+      show(true)
+      if (!reduce) leanTo = Math.max(-14, Math.min(14, (x - lastX) * 0.9))
+      lastX = x
+      lastMoveT = performance.now()
+      if (maybeDrag && state !== 'drag' && Math.hypot(x - downAt.x, y - downAt.y) > 4) setState('drag', '')
       kick()
     }
 
-    const onOver = (e: { target: EventTarget | null }) => {
-      const t = e.target as Element
-      if (!t?.closest) return
-      // while a button is held, pointer capture (e.g. the wall) reports bogus "over" targets:
-      // keep the current lock until release
+    const onOver = (e: PointerEvent) => {
+      // pointer capture (wall, stickers) reports the capturing element while a button is held
       if (down) return
-      lastOver = t
-      pick(t)
-      const mag = reduce ? null : t.closest<HTMLElement>(MAGNETIC)
-      if (mag !== magnet?.el) {
-        if (magnet) releasing.push({ el: magnet.el, x: magnet.x, y: magnet.y })
-        magnet = mag ? { el: mag, x: 0, y: 0, tx: 0, ty: 0 } : null
-        const i = mag ? releasing.findIndex((m) => m.el === mag) : -1
-        if (magnet && i >= 0) {
-          magnet.x = releasing[i].x
-          magnet.y = releasing[i].y
-          releasing.splice(i, 1)
-        }
-      }
-      render()
-      kick()
+      setState(...classify(e.target as Element))
     }
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       down = true
+      downAt = { x: e.clientX, y: e.clientY }
       const t = e.target as Element
-      if (t.closest?.('.wall-root') && !t.closest('button, [data-open]')) {
-        mode = 'drag'
-        target = null
-      }
+      maybeDrag = !!t.closest?.('.wall-root') && !t.closest('[data-open], button')
       render()
       kick()
+    }
+
+    const recheck = () => {
+      if (!down && shown) setState(...classify(document.elementFromPoint(x, y)))
     }
     const onUp = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       down = false
-      // shutter flash
-      flash.classList.remove('is-on')
-      void flash.offsetWidth
-      flash.classList.add('is-on')
-      // capture is released now: look at what's really under the pointer
-      if (mode === 'drag') mode = 'idle'
-      const under = document.elementFromPoint(p.x, p.y)
-      if (under) onOver({ target: under })
+      maybeDrag = false
+      if (state === 'drag') state = 'idle'
+      recheck()
       render()
+      // things often open/move under a still pointer right after a click
+      setTimeout(recheck, 60)
+      setTimeout(recheck, 450)
       kick()
     }
-    const onLeave = () => (root.dataset.cursorHidden = '1')
-    // things move under a still pointer (modals opening, wall flying): re-check what's underneath
-    const recheck = () => {
-      const el = document.elementFromPoint(p.x, p.y)
-      if (el && el !== lastOver) onOver({ target: el })
+    const onLeave = () => show(false)
+    // the wall glides under a resting pointer while wheel-scrolling: re-check now and then
+    let wheelT = 0
+    const onWheel = () => {
+      clearTimeout(wheelT)
+      wheelT = window.setTimeout(recheck, 120)
     }
-    const recheckTimer = setInterval(recheck, 400)
 
-    window.addEventListener('pointermove', onMove, { passive: true })
-    window.addEventListener('pointerover', onOver, { passive: true })
-    window.addEventListener('pointerdown', onDown, { passive: true })
-    window.addEventListener('pointerup', onUp, { passive: true })
-    document.addEventListener('mouseleave', onLeave)
-    render()
-    kick()
+    // capture phase: stickers and the wall stop propagation, the cursor must still hear everything
+    window.addEventListener('pointermove', onMove, { passive: true, capture: true })
+    window.addEventListener('pointerover', onOver, { passive: true, capture: true })
+    window.addEventListener('pointerdown', onDown, { passive: true, capture: true })
+    window.addEventListener('pointerup', onUp, { passive: true, capture: true })
+    window.addEventListener('pointercancel', onUp, { passive: true, capture: true })
+    window.addEventListener('wheel', onWheel, { passive: true })
+    root.addEventListener('mouseleave', onLeave)
     return () => {
       root.classList.remove('has-cursor')
       cancelAnimationFrame(raf)
-      clearInterval(recheckTimer)
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerover', onOver)
-      window.removeEventListener('pointerdown', onDown)
-      window.removeEventListener('pointerup', onUp)
-      document.removeEventListener('mouseleave', onLeave)
-      if (magnet) magnet.el.style.translate = ''
-      releasing.forEach((m) => (m.el.style.translate = ''))
+      clearTimeout(wheelT)
+      window.removeEventListener('pointermove', onMove, true)
+      window.removeEventListener('pointerover', onOver, true)
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointerup', onUp, true)
+      window.removeEventListener('pointercancel', onUp, true)
+      window.removeEventListener('wheel', onWheel)
+      root.removeEventListener('mouseleave', onLeave)
     }
   }, [fine, reduce])
 
   if (!fine) return null
+  const d = 'M4.4 3.2 22.5 10.3c1.4.6 1.3 2.5-.1 2.9l-7.3 2.2c-.6.2-1 .6-1.2 1.2l-2.4 7.4c-.4 1.4-2.4 1.4-2.8 0L3.2 4.5c-.3-.9.4-1.6 1.2-1.3Z'
   return (
-    <>
-      <div ref={boxRef} className="vf" aria-hidden>
-        <i className="vf-c tl" />
-        <i className="vf-c tr" />
-        <i className="vf-c bl" />
-        <i className="vf-c br" />
-        <div ref={flashRef} className="vf-flash" />
+    <div ref={posRef} className="cur" aria-hidden>
+      <div ref={arrowRef} className="cur-arrow" data-state="idle">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <path className="cur-shade" d={d} transform="translate(2 2.4)" />
+          <path className="cur-fill" d={d} />
+        </svg>
       </div>
-      {/* the tag lives outside the brackets so it isn't colour-inverted with them */}
-      <div ref={tagRef} className="vf-tag" data-show="false" aria-hidden>
-        <span className="vf-rec" />
-        <span ref={tagTextRef} />
-      </div>
-      <div ref={dotRef} className="vf-dot" aria-hidden />
-    </>
+      <div ref={tagRef} className="cur-tag" data-show="false" />
+    </div>
   )
 }

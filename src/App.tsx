@@ -6,8 +6,6 @@ import { People } from './views/People'
 import { Header } from './components/Header'
 import { PersonSheet } from './components/PersonSheet'
 import { Replay } from './components/Replay'
-import { CommandPalette } from './components/CommandPalette'
-import { MusicPlayer } from './components/MusicPlayer'
 import { Intro } from './components/Intro'
 import { Toast } from './components/Toast'
 import { Mascot } from './components/Mascot'
@@ -36,18 +34,12 @@ function seenIntro() {
 export default function App() {
   const view = useStore((s) => s.view)
   const modal = useStore((s) => s.modal)
-  const theme = useStore((s) => s.theme)
   const [intro, setIntro] = useState(() => !seenIntro() && !/#\/person\//.test(location.hash))
 
   useEffect(() => {
     window.addEventListener('hashchange', readHash)
     return () => window.removeEventListener('hashchange', readHash)
   }, [])
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#111110' : '#F6F5F2')
-  }, [theme])
 
   // state → URL (shareable links to a person)
   useEffect(() => {
@@ -75,7 +67,7 @@ export default function App() {
           {view === 'people' && (
             <motion.div
               key="people"
-              className="absolute inset-0 bg-paper will-change-[opacity,transform]"
+              className="dots absolute inset-0 will-change-[opacity,transform]"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0, transition: { duration: 0.38, ease: easeOut } }}
               exit={{ opacity: 0, transition: { duration: 0.16, ease: 'easeOut' } }}
@@ -87,8 +79,6 @@ export default function App() {
       </main>
 
       <Header />
-      <MusicPlayer />
-      <CommandPalette />
       <Toast />
       {!intro && <Mascot />}
 

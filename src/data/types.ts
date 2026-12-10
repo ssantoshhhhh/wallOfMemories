@@ -14,9 +14,14 @@ export interface Member {
 
 export interface Song {
   title: string
+  /** film / album, shown under the title */
+  film?: string
   artist: string
-  /** audio URL. Omit + set `generated` to use the built-in ambient synth. */
+  /** audio file in src/assets/music, without extension (e.g. 'dosti' → dosti.mp3 / dosti.m4a) */
+  file?: string
+  /** direct audio URL (alternative to `file`) */
   src?: string
+  /** the built-in ambient synth (used when no real songs are available) */
   generated?: boolean
 }
 
