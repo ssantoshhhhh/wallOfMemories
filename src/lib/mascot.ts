@@ -22,6 +22,7 @@ export type Context =
   | 'sticker'
   | 'view:people'
   | 'view:wall'
+  | 'view:guess'
 
 type Line = { text: string[]; gesture: Gesture }
 
@@ -86,6 +87,10 @@ const LINES: Record<Context, Line[]> = {
   ],
   'view:people': [{ text: ['Roll call!', 'All of us.'], gesture: 'wave' }],
   'view:wall': [{ text: ['The wall!', 'Drag around.'], gesture: 'wave' }],
+  'view:guess': [
+    { text: ['Guess who!', 'No cheating.'], gesture: 'wink' },
+    { text: ['Tiny faces.', 'Big guesses.'], gesture: 'curious' },
+  ],
 }
 
 interface MascotState {

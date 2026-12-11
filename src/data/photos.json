@@ -45,6 +45,7 @@
   "short": "Rajesh"
  },
  "23B91A0712": {
+  "childhood": 0.568,
   "photo": true
  },
  "23B91A0713": {
@@ -150,6 +151,7 @@
   "short": "Mohith"
  },
  "23B91A0736": {
+  "childhood": 0.983,
   "photo": true
  },
  "23B91A0737": {
@@ -168,10 +170,12 @@
   "photo": true
  },
  "23B91A0741": {
+  "childhood": 0.741,
   "photo": true,
   "short": "Raja"
  },
  "23B91A0742": {
+  "childhood": 0.75,
   "photo": true
  },
  "23B91A0743": {
@@ -243,9 +247,11 @@
   "short": "Manogna"
  },
  "24B95A0702": {
+  "childhood": 0.276,
   "photo": true
  },
  "24B95A0703": {
+  "childhood": 0.75,
   "photo": true,
   "short": "Sajeevudu"
  },
@@ -258,6 +264,7 @@
   "short": "Prabhas"
  },
  "24B95A0706": {
+  "childhood": 0.663,
   "photo": true,
   "short": "Navadeep"
  },
@@ -277,6 +284,7 @@
   "photo": true
  },
  "24B95A0711": {
+  "childhood": 0.562,
   "photo": true
  },
  "24B95A0712": {

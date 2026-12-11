@@ -11,7 +11,7 @@ export interface Member {
   /** CSS object-position for cropping the portrait (default '50% 28%') */
   focus?: string
   /** optional childhood photo (aspect = width / height) */
-  childhood?: { src: string; aspect: number }
+  childhood?: { src: string; thumb: string; aspect: number }
 }
 
 export interface Song {
@@ -27,4 +27,4 @@ export interface Song {
   generated?: boolean
 }
 
-export type ViewId = 'wall' | 'people'
+export type ViewId = 'wall' | 'people' | 'guess'

@@ -11,6 +11,17 @@ import { flight } from '../lib/transition'
 import { StickerArt } from '../components/Stickers'
 import { firstName } from '../lib/util'
 
+/** swallow the synthetic click a mobile browser fires right after a tap (see onPointerUp) */
+function swallowNextClick() {
+  const stop = (ev: Event) => {
+    ev.stopPropagation()
+    ev.preventDefault()
+    window.removeEventListener('click', stop, true)
+  }
+  window.addEventListener('click', stop, true)
+  setTimeout(() => window.removeEventListener('click', stop, true), 700)
+}
+
 type Offsets = Record<string, { x: number; y: number }>
 const STICKER_KEY = 'ml-stickers'
 function loadStickers(): Offsets {
@@ -57,6 +68,8 @@ export function Wall() {
   const worldRef = useRef<HTMLDivElement>(null)
   const hintRef = useRef<HTMLDivElement>(null)
   const dotsRef = useRef<HTMLDivElement>(null)
+  const size = useRef({ w: typeof innerWidth === 'number' ? innerWidth : 1000, h: typeof innerHeight === 'number' ? innerHeight : 800 })
+  const [entering, setEntering] = useState(true)
   const dotSize = useRef(0)
   const cam = useRef<Cam>({ x: 0, y: 0, z: 1 })
   const anim = useRef<number | null>(null)
@@ -84,8 +97,9 @@ export function Wall() {
       const oy = (((y + DOT_PAD) % g) + g) % g - g
       dots.style.transform = `translate3d(${ox.toFixed(2)}px, ${oy.toFixed(2)}px, 0)`
     }
-    const vw = root.clientWidth
-    const vh = root.clientHeight
+    // cached size: reading clientWidth here would force a style/layout flush every frame
+    const vw = size.current.w
+    const vh = size.current.h
     const b: [number, number, number, number] = [
       Math.floor(-x / z / BUCKET),
       Math.floor(-y / z / BUCKET),
@@ -178,11 +192,18 @@ export function Wall() {
   )
 
   useLayoutEffect(() => {
+    const root = rootRef.current!
+    size.current = { w: root.clientWidth, h: root.clientHeight }
     home(0)
-    const onResize = () => schedule()
-    window.addEventListener('resize', onResize)
+    const ro = new ResizeObserver(() => {
+      size.current = { w: root.clientWidth, h: root.clientHeight }
+      schedule()
+    })
+    ro.observe(root)
+    const t = setTimeout(() => setEntering(false), 1500)
     return () => {
-      window.removeEventListener('resize', onResize)
+      ro.disconnect()
+      clearTimeout(t)
       stop()
       if (frame.current) cancelAnimationFrame(frame.current)
     }
@@ -398,6 +419,9 @@ export function Wall() {
     if (d.moved < 8 && !d.multi) {
       const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-open]')
       if (el) {
+        // a tap: the browser follows it with a synthetic click at the same spot, which would land
+        // on whatever just opened there (e.g. the profile's flip button). Swallow that one click.
+        if (e.pointerType !== 'mouse') swallowNextClick()
         openTarget(el.dataset.open!, el)
         return
       }
@@ -532,7 +556,8 @@ export function Wall() {
           data-cursor={p.item.kind === 'person' ? (p.item.member.nickname ?? firstName(p.item.member.name)) : undefined}
           className={`wall-item absolute ${highlight === p.item.id ? 'is-highlight' : ''} ${p.item.kind === 'hero' ? 'is-hero' : ''}`}
           style={{
-            transform: `translate3d(${px}px, ${py}px, 0)`,
+            // 2D on purpose: a 3D transform would give every card its own GPU layer
+            transform: `translate(${px}px, ${py}px)`,
             width: p.w,
             height: p.h,
             ['--r' as string]: `${stack ? o.rot : p.rot}deg`,
@@ -652,7 +677,7 @@ export function Wall() {
           data-y={s.Y}
           data-cursor="drag me"
           className="sticker absolute left-0 top-0"
-          style={{ transform: `translate3d(${s.X}px, ${s.Y}px, 0)`, width: s.w, height: s.h }}
+          style={{ transform: `translate(${s.X}px, ${s.Y}px)`, width: s.w, height: s.h }}
           onPointerDown={onStickerDown}
           onPointerMove={onStickerMove}
           onPointerUp={onStickerUp}
@@ -671,7 +696,7 @@ export function Wall() {
   return (
     <div
       ref={rootRef}
-      className={`wall-root absolute inset-0 cursor-grab touch-none overflow-hidden ${mode !== 'spread' ? 'is-shuffling' : ''}`}
+      className={`wall-root absolute inset-0 cursor-grab touch-none overflow-hidden ${mode !== 'spread' ? 'is-shuffling' : ''} ${entering ? 'is-entering' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -695,7 +720,7 @@ export function Wall() {
 
       {/* the one control the infinite wall really needs: a way back */}
       <button
-        className="ctrl-btn absolute bottom-4 right-4 sm:bottom-6 sm:right-6"
+        className="ctrl-btn absolute bottom-[76px] right-3 sm:bottom-6 sm:right-6"
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => home()}

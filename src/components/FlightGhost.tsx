@@ -6,6 +6,10 @@ import { Avatar } from './Avatar'
 /**
  * The photo that physically travels between a card and the profile sheet.
  * Opening: lifts off with a little tilt, glides in. Closing: glides back and settles.
+ *
+ * The ghost is always laid out at the profile photo's size and only ever moved and scaled
+ * (transform), never resized, so the flight stays on the GPU and never triggers layout.
+ * Card and profile photos have almost the same aspect ratio, so the scale is near-uniform.
  */
 export function FlightGhost() {
   const f = useFlight()
@@ -13,15 +17,18 @@ export function FlightGhost() {
   const m = memberById.get(f.id)
   if (!m) return null
   const opening = f.phase === 'opening'
+  const big = f.to // the profile photo (f.from is the card's photo in both directions)
   const a = opening ? f.from : f.to
   const b = opening ? f.to : f.from
+  const at = (r: typeof a) => ({ x: r.left, y: r.top, scaleX: r.width / big.width, scaleY: r.height / big.height })
 
   return (
     <motion.div
       key={f.nonce}
       className="flight-ghost pointer-events-none fixed left-0 top-0 z-[65] overflow-hidden"
-      initial={{ x: a.left, y: a.top, width: a.width, height: a.height, rotate: 0 }}
-      animate={{ x: b.left, y: b.top, width: b.width, height: b.height, rotate: opening ? [0, -4, 0] : [0, 3, 0] }}
+      style={{ width: big.width, height: big.height, originX: 0, originY: 0 }}
+      initial={{ ...at(a), rotate: 0 }}
+      animate={{ ...at(b), rotate: opening ? [0, -4, 0] : [0, 3, 0] }}
       transition={
         opening
           ? { type: 'spring', stiffness: 210, damping: 26, mass: 1, rotate: { duration: 0.6, ease: 'easeInOut' } }

@@ -190,8 +190,14 @@ img {
   }
   .wall-item {
     contain: layout style;
-    /* `scale` is independent of `transform`, so fading in never fights the position */
-    animation: pop-in 0.45s var(--ease) both;
+  }
+  /*
+   * Cards fade in only on first load (.is-entering is removed after ~1.5s), never while panning.
+   * `backwards` (not `both`): once finished the animation leaves nothing behind, so the browser
+   * drops the card's GPU layer again. A filled animation would pin one layer per card forever.
+   */
+  .wall-root.is-entering .wall-item {
+    animation: pop-in 0.45s var(--ease) backwards;
   }
   @keyframes pop-in {
     from {
@@ -202,7 +208,6 @@ img {
   .sticker {
     z-index: 4;
     touch-action: none;
-    animation: sticker-in 0.5s var(--ease) backwards;
     transition: opacity 0.35s var(--ease);
   }
   .sticker.is-held {
@@ -270,6 +275,9 @@ img {
       opacity: 0;
       scale: 0.85;
     }
+  }
+  .wall-root.is-entering .sticker {
+    animation: sticker-in 0.5s var(--ease) backwards;
   }
   .wall-root.is-shuffling .sticker {
     opacity: 0;
@@ -428,7 +436,7 @@ img {
     -webkit-overflow-scrolling: touch;
   }
   .rise {
-    animation: rise 0.6s var(--ease) both;
+    animation: rise 0.6s var(--ease) backwards;
   }
   @keyframes rise {
     from {
@@ -436,6 +444,11 @@ img {
       transform: translate3d(0, 14px, 0);
     }}
   /* .lift (yearbook cards): hover handled by .lift-frame above */
+  /* the browser skips layout/paint for yearbook cards that are off screen */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
+  }
   .search-field {
     display: flex;
     align-items: center;
@@ -787,6 +800,6 @@ img {
     border-radius: 3px;
     border: 1.5px solid var(--edge);
     box-shadow: 5px 5px 0 var(--hard);
-    will-change: transform, width, height;
+    will-change: transform;
   }
 }

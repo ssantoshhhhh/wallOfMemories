@@ -31,7 +31,7 @@ export const members: Member[] = (roster as { name: string; regd_number: string 
       focus: photoFocus[regd],
       photo: has.photo ? `/people/${regd}.jpg` : undefined,
       thumb: has.photo ? `/people/thumb/${regd}.jpg` : undefined,
-      childhood: has.childhood ? { src: `/people/childhood/${regd}.jpg`, aspect: has.childhood } : undefined,
+      childhood: has.childhood ? { src: `/people/childhood/${regd}.jpg`, thumb: `/people/childhood/thumb/${regd}.jpg`, aspect: has.childhood } : undefined,
     }
   })
 

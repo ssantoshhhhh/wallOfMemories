@@ -15,7 +15,8 @@ export function People() {
   // smooth, eased wheel scrolling (touch keeps the phone's own native scrolling)
   useEffect(() => {
     const wrapper = scrollRef.current
-    if (!wrapper?.firstElementChild || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // phones keep their own native (already smooth) scrolling; Lenis only eases mouse wheels
+    if (!wrapper?.firstElementChild || !matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const lenis = new Lenis({ wrapper, content: wrapper.firstElementChild, lerp: 0.1, smoothWheel: true, autoRaf: true })
     return () => lenis.destroy()
   }, [])
@@ -48,7 +49,7 @@ export function People() {
                 flight.begin(m.id, e.currentTarget)
                 actions.open({ kind: 'person', id: m.id })
               }}
-              className="rise lift text-left"
+              className="rise lift cv-auto text-left"
               style={{ animationDelay: `${Math.min(i, 18) * 25}ms` }}
             >
               <div className="lift-frame">

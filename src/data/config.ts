@@ -15,20 +15,14 @@ export const site = {
 }
 
 /**
- * Our soundtrack: Telugu songs about friendship, college and growing up.
- *
- * To make a song play, drop its audio file into  src/assets/music/  named after `file`
- * (mp3, m4a, aac, ogg or wav), e.g.  src/assets/music/dosti.mp3 . Songs without a file are
- * skipped automatically, and any extra file you drop in is added to the end of the playlist.
+ * Our soundtrack. Every audio file in  src/assets/audios/  is played (mp3, m4a, aac, ogg or wav);
+ * a random one starts when the site opens, softly, and the rest follow in turn.
+ * Titles come from the file names ("o my friend.mp3" → "O My Friend"). To give a song a nicer
+ * title or a film name, add it here with `file` = its file name without the extension, e.g.
+ *   { title: 'O My Friend', film: 'Happy Days', artist: 'Mickey J. Meyer', file: 'o my friend' },
  * Only add audio you have the right to share — this site is public.
  */
-export const songs: Song[] = [
-  { title: 'Dosti', film: 'RRR', artist: 'M. M. Keeravaani', file: 'dosti' },
-  { title: 'Trend Marina Friend Marade', film: 'Unnadi Okate Zindagi', artist: 'Devi Sri Prasad', file: 'trend-marina-friend-marade' },
-  { title: 'Musthafa Musthafa', film: 'Prema Desam', artist: 'A. R. Rahman', file: 'musthafa-musthafa' },
-  { title: 'Okkate Life', film: 'Oopiri', artist: 'Gopi Sundar', file: 'okkate-life' },
-  { title: 'Life of Ram', film: 'Jaanu', artist: 'Govind Vasantha', file: 'life-of-ram' },
-]
+export const songs: Song[] = []
 
-/** plays when none of the songs above has a file yet */
+/** plays when there are no audio files at all */
 export const fallbackSong: Song = { title: 'Campus Lights', artist: 'Memory Lane (live synth)', generated: true }

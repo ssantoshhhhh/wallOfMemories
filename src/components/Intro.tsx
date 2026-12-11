@@ -33,13 +33,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
   }, [faces])
 
   const enter = () => {
-    if (withMusic) music.play()
+    if (withMusic) void music.play()
     onDone()
   }
 
   return (
     <motion.div className="intro fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden px-4" exit={{ opacity: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-      <button onClick={onDone} className="absolute right-5 top-5 text-sm font-medium text-ink opacity-60 hover:opacity-100">
+      <button onClick={enter} className="absolute right-3 top-3 h-11 rounded-full px-4 text-sm font-medium text-ink opacity-60 hover:opacity-100" style={{ marginTop: 'env(safe-area-inset-top)' }}>
         Skip →
       </button>
 

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { BookUser, LayoutGrid } from 'lucide-react'
+import { Baby, BookUser, LayoutGrid } from 'lucide-react'
 import { actions, useStore } from '../lib/store'
 import type { ViewId } from '../data/types'
 import { MusicButton } from './MusicPlayer'
@@ -7,6 +7,7 @@ import { MusicButton } from './MusicPlayer'
 const TABS: { id: ViewId; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'wall', label: 'Wall', icon: LayoutGrid },
   { id: 'people', label: 'Yearbook', icon: BookUser },
+  { id: 'guess', label: 'Guess', icon: Baby },
 ]
 
 /** The only navigation: one small dock at the bottom (Wall / Yearbook + music), same on every screen. */
@@ -28,7 +29,7 @@ export function Header() {
         >
           {view === t.id && <motion.span layoutId="tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
           <span className="relative flex items-center gap-1.5">
-            <t.icon size={15} /> {t.label}
+            <t.icon size={15} className="hidden sm:block" /> {t.label}
           </span>
         </button>
       ))}

@@ -135,6 +135,8 @@ for f in files('childhoodImages'):
         convert(os.path.join(ASSETS, 'childhoodImages', f), dst, 1000, 82)
         if r in ROTATE:
             subprocess.run(['sips', '-r', str(ROTATE[r]), dst], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # small copy for grids (the guessing game), made from the (rotated) export
+        convert(dst, os.path.join(OUT, 'childhood', 'thumb', f'{r}.jpg'), 480, 78)
         dims = subprocess.run(['sips', '-g', 'pixelWidth', '-g', 'pixelHeight', dst], capture_output=True, text=True).stdout
         w, h = (int(x) for x in re.findall(r'pixel(?:Width|Height): (\d+)', dims))
         manifest.setdefault(r, {})['childhood'] = round(w / h, 4)  # aspect ratio
@@ -143,7 +145,7 @@ json.dump(manifest, open(os.path.join(ROOT, 'src', 'data', 'photos.json'), 'w'),
 
 # drop exported copies whose source photo was renamed or removed, so stale pictures can't linger
 removed = []
-for sub, key in (('', 'photo'), ('thumb', 'photo'), ('childhood', 'childhood')):
+for sub, key in (('', 'photo'), ('thumb', 'photo'), ('childhood', 'childhood'), (os.path.join('childhood', 'thumb'), 'childhood')):
     d = os.path.join(OUT, sub)
     for f in os.listdir(d) if os.path.isdir(d) else []:
         r = os.path.splitext(f)[0]

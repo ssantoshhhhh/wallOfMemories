@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 
 import { mascot, useMascot, type Gesture } from '../lib/mascot'
 import { actions, getState, useStore } from '../lib/store'
 import { confettiFrom } from '../lib/confetti'
+import { useIsMobile } from '../lib/motion'
 
 const INK = '#1a1917'
 /** outline/limbs adapt to the theme so Snap reads on dark backgrounds too */
@@ -20,6 +21,7 @@ export function Mascot() {
   const view = useStore((s) => s.view)
   const modal = useStore((s) => s.modal)
   const reduce = useReducedMotion()
+  const mobile = useIsMobile()
   const body = useAnimationControls()
   const arm = useAnimationControls()
   const rootRef = useRef<HTMLButtonElement>(null)
@@ -102,6 +104,7 @@ export function Mascot() {
     let px = 0
     let py = 0
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return // touch has no hover: don't measure on every swipe
       px = e.clientX
       py = e.clientY
       if (raf) return
@@ -188,6 +191,8 @@ export function Mascot() {
   }
 
   if (modal?.kind === 'replay') return null
+  // on phones the yearbook is a dense grid: Snap would sit on top of faces and names
+  if (mobile && view !== 'wall') return null
   const eyeScale = blink || sleeping ? 0.12 : 1
 
   return (
@@ -222,7 +227,8 @@ export function Mascot() {
           data-cursor="poke"
           title="Tap me"
         >
-          <div className={sleeping || reduce ? '' : 'snap-bob'}>
+          {/* bob only while talking: a forever-running animation keeps the GPU redrawing every frame */}
+          <div className={bubble && !sleeping && !reduce ? 'snap-bob' : ''}>
             <svg viewBox="0 0 80 80" width="64" height="64" overflow="visible" aria-hidden>
               <ellipse cx="40" cy="74" rx="19" ry="3" fill="#000" opacity=".13" />
 
