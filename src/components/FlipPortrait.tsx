@@ -14,6 +14,8 @@ const FW = 100
 const FH = 114
 const HEAD_IN_FRAME = 40 // target head width in frame units
 const FACE_Y = 66 // where the face centre should sit (lower → room for the cap)
+/** never zoom in more than this (photo width in frame units): tiny faces in wide shots would turn blurry */
+const MAX_W = 260
 
 /**
  * Profile photo that flips over, on tap, to the person's childhood photo,
@@ -91,7 +93,7 @@ function ChildhoodWithCap({ member, show }: { member: Member; show: boolean }) {
   const f = (member.regd && childhoodFocus[member.regd]) || DEFAULT_FOCUS
 
   // scale the photo so the head is a consistent size, then make sure it still covers the frame
-  let w = HEAD_IN_FRAME / f.head
+  let w = Math.min(HEAD_IN_FRAME / f.head, MAX_W)
   let h = w / kid.aspect
   const cover = Math.max(1, FW / w, FH / h)
   w *= cover
