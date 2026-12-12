@@ -5,6 +5,7 @@ import { site } from '../data/config'
 import { actions, getState, useStore } from '../lib/store'
 import { buildTile, type Placed } from '../lib/layout'
 import { PortraitCard } from '../components/cards'
+import { revealSoon } from '../components/RevealImg'
 import { hashString, mulberry32 } from '../lib/random'
 import { mascot } from '../lib/mascot'
 import { flight } from '../lib/transition'
@@ -61,6 +62,8 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
  * then as a low-priority transition), so dragging and pinching never wait on React.
  */
 export function Wall() {
+  // the wall's first photos focus in once the site has loaded
+  useState(() => revealSoon(800))
   const focus = useStore((s) => s.focus)
   const tile = useMemo(() => buildTile(members), [])
 

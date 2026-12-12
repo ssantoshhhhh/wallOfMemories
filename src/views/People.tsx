@@ -5,11 +5,14 @@ import { members } from '../data/members'
 import { actions } from '../lib/store'
 import { flight } from '../lib/transition'
 import { Avatar } from '../components/Avatar'
+import { revealSoon } from '../components/RevealImg'
 import { firstName } from '../lib/util'
 
 export function People() {
   const [q, setQ] = useState('')
   const s = q.trim().toLowerCase()
+  // the yearbook's photos focus in as the page opens (set during the first render, before the cards mount)
+  useState(() => revealSoon(700, 200))
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // smooth, eased wheel scrolling (touch keeps the phone's own native scrolling)

@@ -34,9 +34,9 @@ const SOFT = 0.3
 const FADE_IN = 4 // seconds: eases in slowly
 const FADE_OUT = 0.6
 
-type S = { index: number; playing: boolean; progress: number }
+type S = { index: number; playing: boolean; progress: number; time: number; duration: number }
 // a random song each time the site is opened
-let s: S = { index: Math.floor(Math.random() * playlist.length), playing: false, progress: 0 }
+let s: S = { index: Math.floor(Math.random() * playlist.length), playing: false, progress: 0, time: 0, duration: 0 }
 const ls = new Set<() => void>()
 const set = (p: Partial<S>) => {
   s = { ...s, ...p }
@@ -65,7 +65,11 @@ function el() {
       else set({ playing: false })
     })
     audio.addEventListener('timeupdate', () => {
-      if (audio!.duration) set({ progress: audio!.currentTime / audio!.duration })
+      const d = audio!.duration
+      if (d) set({ progress: audio!.currentTime / d, time: audio!.currentTime, duration: d })
+    })
+    audio.addEventListener('durationchange', () => {
+      if (audio!.duration) set({ duration: audio!.duration })
     })
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (AC) {
@@ -166,11 +170,17 @@ export const music = {
       gain.gain.setValueAtTime(0, actx.currentTime)
     } else if (audio) audio.volume = 0
     ambient.stop()
-    set({ index: (i + playlist.length) % playlist.length, progress: 0 })
+    set({ index: (i + playlist.length) % playlist.length, progress: 0, time: 0, duration: 0 })
     void music.play()
   },
   next() {
     music.select(s.index + 1)
+  },
+  /** jump to a point in the song (0–1) */
+  seek(fraction: number) {
+    if (!audio || !audio.duration) return
+    audio.currentTime = Math.max(0, Math.min(1, fraction)) * audio.duration
+    set({ progress: fraction, time: audio.currentTime })
   },
   prev() {
     music.select(s.index - 1)
@@ -194,12 +204,13 @@ export const music = {
   },
 }
 
-export function useMusic() {
-  return useSyncExternalStore(
-    (cb) => {
-      ls.add(cb)
-      return () => ls.delete(cb)
-    },
-    () => s,
-  )
+const subscribe = (cb: () => void) => {
+  ls.add(cb)
+  return () => ls.delete(cb)
+}
+/** the music state; pass a selector to re-render only when that part changes (time ticks ~4×/s) */
+export function useMusic(): S
+export function useMusic<T>(sel: (s: S) => T): T
+export function useMusic<T>(sel?: (s: S) => T) {
+  return useSyncExternalStore(subscribe, () => (sel ? sel(s) : s))
 }

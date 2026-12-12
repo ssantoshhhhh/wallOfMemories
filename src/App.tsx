@@ -14,6 +14,7 @@ import { Cursor } from './components/Cursor'
 import { FlightGhost } from './components/FlightGhost'
 import { easeOut } from './lib/motion'
 import { music } from './lib/music'
+import { holdReveals, releaseReveals, revealSoon } from './components/RevealImg'
 
 function readHash() {
   const [, a, b] = location.hash.replace(/^#/, '').split('/')
@@ -37,7 +38,11 @@ function seenIntro() {
 export default function App() {
   const view = useStore((s) => s.view)
   const modal = useStore((s) => s.modal)
-  const [intro, setIntro] = useState(() => !seenIntro() && !/#\/person\//.test(location.hash))
+  const [intro, setIntro] = useState(() => {
+    const show = !seenIntro() && !/#\/person\//.test(location.hash)
+    if (show) holdReveals() // the wall's photos focus in when the intro lifts, not behind it
+    return show
+  })
 
   // a random song starts when the site opens (the intro starts it itself when it's shown)
   useEffect(() => {
@@ -64,6 +69,8 @@ export default function App() {
       /* ignore */
     }
     setIntro(false)
+    revealSoon()
+    releaseReveals()
   }
 
   return (

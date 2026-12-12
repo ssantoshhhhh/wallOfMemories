@@ -6,6 +6,7 @@ import { members } from '../data/members'
 import type { Member } from '../data/types'
 import { childhoodFocus, DEFAULT_FOCUS } from '../data/childhood'
 import { Avatar } from '../components/Avatar'
+import { RevealImg, revealSoon } from '../components/RevealImg'
 import { firstName } from '../lib/util'
 import { confettiFrom } from '../lib/confetti'
 import { mascot } from '../lib/mascot'
@@ -65,6 +66,8 @@ const nick = (m: Member) => m.nickname ?? firstName(m.name)
 type Open = { id: string; from: DOMRect | null }
 
 export function Guess() {
+  // the grid's photos focus in as the page opens (read during the first render, so it's set first)
+  useState(() => revealSoon(700, 200))
   const order = useMemo(shuffled, [])
   const [guessed, setGuessed] = useState(loadGuessed)
   const [open, setOpen] = useState<Open | null>(null)
@@ -135,7 +138,7 @@ export function Guess() {
                 <div className="lift-frame">
                   <div className="frame p-1.5">
                     <div className="photo aspect-[100/114]">
-                      <img src={m.childhood!.thumb} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: facePos(m) }} />
+                      <RevealImg src={m.childhood!.thumb} alt="" className="h-full w-full object-cover" position={facePos(m)} />
                     </div>
                   </div>
                 </div>
